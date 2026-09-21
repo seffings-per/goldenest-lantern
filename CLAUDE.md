@@ -43,8 +43,13 @@ If this key is missing, all Google Maps features gracefully hide themselves (gua
 ## Firestore Data Model
 
 ```
+places/{placeId}         — GLOBAL place facts: name, address, neighborhood, website,
+                           hours, location, categories. Shared across all workspaces.
+
 workspaces/{workspaceId}/
-  places/{placeId}       — NOLA places (see placeSchema.js for full field list)
+  placeViews/{placeId}   — Per-workspace opinions on a place: status, notes, bestFor,
+                           recommendedBy, recommendationContext, visitHistory.
+                           placeId matches a global places/{placeId} document.
   people/{personId}      — people who recommend places
   trips/{tripId}         — trips with itinerary, logistics, and post-trip log
 

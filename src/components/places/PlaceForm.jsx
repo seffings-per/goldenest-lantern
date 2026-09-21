@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, Component } from 'react';
-import { CATEGORIES, BEST_FOR, NEIGHBORHOODS, STATUS_META } from '../../lib/constants';
+import { CATEGORIES, BEST_FOR, NEIGHBORHOODS, STATUS_META, RATED_STATUSES, detectNeighborhood } from '../../lib/constants';
 import { EMPTY_PLACE } from '../../lib/placeSchema';
 import { loadPlacesLib, MAPS_KEY_SET } from '../../lib/googlePlaces';
 import styles from './PlaceForm.module.css';
@@ -60,22 +60,22 @@ export default function PlaceForm({ initial = {}, onSave, onClose }) {
             {MAPS_KEY_SET && (
               <SearchErrorBoundary>
                 <GooglePlaceSearch onSelect={data => {
-                  if (data.name)     set('name',     data.name);
-                  if (data.address)  set('address',  data.address);
-                  if (data.website)  set('website',  data.website);
-                  if (data.hours)    set('hours',    data.hours);
-                  if (data.location) set('location', data.location);
+                  if (data.name)         set('name',         data.name);
+                  if (data.address)      set('address',      data.address);
+                  if (data.website)      set('website',      data.website);
+                  if (data.hours)        set('hours',        data.hours);
+                  if (data.location)     set('location',     data.location);
+                  if (data.neighborhood) set('neighborhood', data.neighborhood);
                 }} />
               </SearchErrorBoundary>
             )}
             <div className={styles.row}>
-              <FormField label="Name *">
+              <FormField label={MAPS_KEY_SET ? 'Name * (or fill from search above)' : 'Name *'}>
                 <input
                   className="form-input"
                   value={form.name}
                   onChange={e => set('name', e.target.value)}
                   placeholder="e.g. Cure, Bacchanal, Café Du Monde"
-                  autoFocus
                 />
               </FormField>
             </div>
@@ -121,20 +121,40 @@ export default function PlaceForm({ initial = {}, onSave, onClose }) {
 
           {/* ── Section: Status ── */}
           <Section label="Our Relationship" glyph="☽">
-            <div className={styles.statusGrid}>
-              {Object.entries(STATUS_META).map(([key, meta]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`${styles.statusBtn} ${form.status === key ? styles.statusActive : ''}`}
-                  style={form.status === key ? { '--status-color': meta.color } : {}}
-                  onClick={() => set('status', key)}
-                >
-                  <span className={styles.statusIcon}>{meta.icon}</span>
-                  <span className={styles.statusLabel}>{meta.label}</span>
-                </button>
-              ))}
-            </div>
+            {/* Want to Try toggle */}
+            <button
+              type="button"
+              className={`${styles.wantToTryBtn} ${form.status === 'want_to_try' ? styles.wantToTryActive : ''}`}
+              onClick={() => set('status', form.status === 'want_to_try' ? 'liked' : 'want_to_try')}
+            >
+              <span>🔖</span>
+              <span>Want to Try</span>
+              {form.status === 'want_to_try' && <span className={styles.wantToTryCheck}>✓</span>}
+            </button>
+
+            {/* 5-star rating (only shown when not want_to_try) */}
+            {form.status !== 'want_to_try' && (
+              <div className={styles.starRating}>
+                {RATED_STATUSES.map((key, i) => {
+                  const meta = STATUS_META[key];
+                  const currentStars = STATUS_META[form.status]?.stars ?? 0;
+                  const filled = (i + 1) <= currentStars;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`${styles.starBtn} ${form.status === key ? styles.starBtnActive : ''}`}
+                      style={{ '--star-color': meta.color }}
+                      onClick={() => set('status', key)}
+                      title={meta.label}
+                    >
+                      <span className={styles.starIcon}>{filled ? '★' : '☆'}</span>
+                    </button>
+                  );
+                })}
+                <span className={styles.starLabel}>{STATUS_META[form.status]?.label}</span>
+              </div>
+            )}
           </Section>
 
           {/* ── Section: Categories ── */}
@@ -265,11 +285,15 @@ function GooglePlaceSearch({ onSelect }) {
         fields: ['displayName', 'formattedAddress', 'websiteURI', 'regularOpeningHours', 'location'],
       });
       onSelect({
-        name:     place.displayName || '',
-        address:  place.formattedAddress || '',
-        website:  place.websiteURI || '',
-        hours:    place.regularOpeningHours?.weekdayDescriptions?.join('\n') || '',
-        location: place.location ? { lat: place.location.lat(), lng: place.location.lng() } : null,
+        name:         place.displayName || '',
+        address:      place.formattedAddress || '',
+        website:      place.websiteURI || '',
+        hours:        place.regularOpeningHours?.weekdayDescriptions?.join('\n') || '',
+        location:     place.location ? { lat: place.location.lat(), lng: place.location.lng() } : null,
+        neighborhood: detectNeighborhood(
+          place.formattedAddress || '',
+          place.location ? { lat: place.location.lat(), lng: place.location.lng() } : null
+        ),
       });
       setSuggestions([]);
       setQuery('');
@@ -289,6 +313,7 @@ function GooglePlaceSearch({ onSelect }) {
           value={query}
           onChange={e => search(e.target.value)}
           placeholder="Type a place name to auto-fill address, hours & website…"
+          autoFocus
         />
         {filled && <span className={styles.searchFilled}>✓ Filled</span>}
       </div>

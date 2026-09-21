@@ -58,12 +58,12 @@ export default function WorkspaceSetup() {
             <button className={styles.choiceBtn} onClick={() => setMode('create')}>
               <LanternIcon className={styles.choiceIcon} />
               <span className={styles.choiceLabel}>Create a New Lantern</span>
-              <span className={styles.choiceSub}>Start fresh — you'll get an invite code to share with Chris</span>
+              <span className={styles.choiceSub}>Start fresh — you'll get an invite code to share with anyone you'd like to invite</span>
             </button>
             <button className={styles.choiceBtn} onClick={() => setMode('join')}>
               <span className={styles.choiceIcon}>🔮</span>
               <span className={styles.choiceLabel}>Join an Existing Lantern</span>
-              <span className={styles.choiceSub}>Enter the invite code your partner already created</span>
+              <span className={styles.choiceSub}>Choose this if you have an invite code</span>
             </button>
           </div>
         )}
@@ -71,8 +71,8 @@ export default function WorkspaceSetup() {
         {mode === 'create' && (
           <div className={styles.modePanel}>
             <p className={styles.modeDesc}>
-              This creates your shared lantern. Once it's set up, you'll see an invite code on the
-              home screen — share it with Chris so they can join.
+              This creates your lantern. Once it's set up, you'll find an invite code on the
+              home screen — share it with anyone you'd like to invite.
             </p>
             {error && <p className={styles.error}>{error}</p>}
             <div className={styles.btnRow}>
@@ -89,7 +89,7 @@ export default function WorkspaceSetup() {
         {mode === 'join' && (
           <div className={styles.modePanel}>
             <p className={styles.modeDesc}>
-              Enter the 6-character invite code from your partner's lantern.
+              Enter the 6-character invite code from an existing lantern.
             </p>
             <input
               className={`form-input ${styles.codeInput}`}

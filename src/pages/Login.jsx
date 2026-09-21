@@ -1,16 +1,38 @@
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import LanternIcon from '../components/LanternIcon';
 import styles from './Login.module.css';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, emailSignIn, emailSignUp } = useAuth();
+  const [mode, setMode]         = useState(null); // null | 'signin' | 'signup'
+  const [name, setName]         = useState('');
+  const [email, setEmail]       = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError]       = useState('');
+  const [working, setWorking]   = useState(false);
+
+  const handleEmail = async () => {
+    setError('');
+    if (!email.trim() || !password.trim()) { setError('Email and password are required.'); return; }
+    if (mode === 'signup' && !name.trim()) { setError('Please enter your name.'); return; }
+    setWorking(true);
+    try {
+      if (mode === 'signup') await emailSignUp(email.trim(), password, name.trim());
+      else                   await emailSignIn(email.trim(), password);
+    } catch (e) {
+      setError(friendlyError(e.code));
+      setWorking(false);
+    }
+  };
+
+  const reset = () => { setMode(null); setError(''); setEmail(''); setPassword(''); setName(''); };
 
   return (
     <div className={styles.wrapper}>
       <div className={styles.lanternGlow} />
 
       <div className={styles.card}>
-        {/* Decorative top ornament */}
         <div className={styles.ornament}>
           <span className={styles.star}>✦</span>
           <span className={styles.line} />
@@ -20,23 +42,75 @@ export default function Login() {
         <div className={styles.lanternIcon}><LanternIcon /></div>
 
         <h1 className={styles.title}>The Goldenest Lantern</h1>
-        <p className={styles.subtitle}>
-          <em>Your oracle for the Crescent City</em>
-        </p>
+        <p className={styles.subtitle}><em>Your oracle for the Crescent City</em></p>
 
-        <div className={styles.divider}>
-          <span>✦ New Orleans ✦</span>
-        </div>
+        <div className={styles.divider}><span>✦ New Orleans ✦</span></div>
 
         <p className={styles.tagline}>
           Every trip guided by memory, magic, and a little mystery.
           Sign in to consult the lantern.
         </p>
 
+        {/* Google */}
         <button className={styles.googleBtn} onClick={login}>
           <GoogleIcon />
           Sign in with Google
         </button>
+
+        {/* Or divider */}
+        <div className={styles.orDivider}><span>or</span></div>
+
+        {/* Email/password area */}
+        {!mode ? (
+          <div className={styles.emailBtns}>
+            <button className={styles.emailBtn} onClick={() => setMode('signin')}>
+              Sign in with Email
+            </button>
+            <button className={styles.emailBtn} onClick={() => setMode('signup')}>
+              Create an Account
+            </button>
+          </div>
+        ) : (
+          <div className={styles.emailForm}>
+            <p className={styles.formHeading}>
+              {mode === 'signup' ? 'Create an Account' : 'Sign In with Email'}
+            </p>
+
+            {mode === 'signup' && (
+              <input
+                className={`form-input ${styles.emailInput}`}
+                type="text"
+                placeholder="Your name"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                autoFocus
+              />
+            )}
+            <input
+              className={`form-input ${styles.emailInput}`}
+              type="email"
+              placeholder="Email address"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              autoFocus={mode === 'signin'}
+            />
+            <input
+              className={`form-input ${styles.emailInput}`}
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleEmail()}
+            />
+
+            {error && <p className={styles.formError}>{error}</p>}
+
+            <button className={styles.googleBtn} onClick={handleEmail} disabled={working}>
+              {working ? '✦ …' : mode === 'signup' ? '✦ Create Account' : '✦ Sign In'}
+            </button>
+            <button className={styles.backBtn} onClick={reset}>← Back</button>
+          </div>
+        )}
 
         <div className={styles.ornamentBottom}>
           <span className={styles.star}>✦</span>
@@ -48,6 +122,19 @@ export default function Login() {
       </div>
     </div>
   );
+}
+
+function friendlyError(code) {
+  switch (code) {
+    case 'auth/invalid-email':            return "That doesn't look like a valid email.";
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':       return 'Email or password is incorrect.';
+    case 'auth/email-already-in-use':     return 'An account with this email already exists.';
+    case 'auth/weak-password':            return 'Password must be at least 6 characters.';
+    case 'auth/too-many-requests':        return 'Too many attempts. Please try again later.';
+    default:                              return 'Something went wrong. Please try again.';
+  }
 }
 
 function GoogleIcon() {

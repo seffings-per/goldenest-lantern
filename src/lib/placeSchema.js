@@ -1,7 +1,10 @@
 // ╔══════════════════════════════════════════════════════════════╗
 // ║            PLACE SCHEMA — field reference                    ║
-// ║  This is the canonical shape of a "place" document in       ║
-// ║  Firestore. Use this as the default state in PlaceForm.      ║
+// ║  Places are split across two Firestore locations:           ║
+// ║    places/{id}  — global facts (name, address, etc.)        ║
+// ║    workspaces/{wsId}/placeViews/{id}  — per-workspace       ║
+// ║      opinions (status, notes, visitHistory, etc.)           ║
+// ║  In the UI, these are always merged into one object.        ║
 // ╚══════════════════════════════════════════════════════════════╝
 
 export const EMPTY_PLACE = {

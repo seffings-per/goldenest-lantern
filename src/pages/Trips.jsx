@@ -1,35 +1,69 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import NavCards from '../components/NavCards';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { getTrips, addTrip, updateTrip, deleteTrip, getPlaces, updatePlace } from '../lib/db';
+import { getTrips, addTrip, updateTrip, deleteTrip, getPlacesWithViews } from '../lib/db';
 import { STATUS_META, NEIGHBORHOODS } from '../lib/constants';
 import AccommodationSearch from '../components/trips/AccommodationSearch';
-import { generateItinerary, swapSuggestion, parseTime } from '../lib/itinerary';
+import { generateItinerary, swapSuggestion, slotSection, parseTime } from '../lib/itinerary';
+
+const SECTIONS = [
+  { id: 'morning',   label: 'Morning',   icon: '☀️' },
+  { id: 'afternoon', label: 'Afternoon', icon: '🌤' },
+  { id: 'evening',   label: 'Evening',   icon: '🌙' },
+];
 import TripCard from '../components/trips/TripCard';
 import TripForm from '../components/trips/TripForm';
+import TripCalendar from '../components/trips/TripCalendar';
 import styles from './Trips.module.css';
+
+function LogCoverageStatus({ accommodations, startDate, endDate }) {
+  if (!startDate || !endDate) return null;
+  if (!accommodations.some(a => a.checkIn && a.checkOut)) return null;
+  const dates = [];
+  const cur = new Date(startDate + 'T12:00:00');
+  const end = new Date(endDate + 'T12:00:00');
+  while (cur <= end) { dates.push(cur.toISOString().split('T')[0]); cur.setDate(cur.getDate() + 1); }
+  const covered = new Set();
+  for (const a of accommodations) {
+    if (!a.checkIn || !a.checkOut) continue;
+    for (const d of dates) { if (d >= a.checkIn && d <= a.checkOut) covered.add(d); }
+  }
+  const gaps = dates.filter(d => !covered.has(d));
+  if (gaps.length === 0) return <p className={styles.logCoverageOk}>✓ All trip dates covered</p>;
+  return <p className={styles.logCoverageGap}>⚠ {gaps.length} day{gaps.length > 1 ? 's' : ''} not covered — add another accommodation below</p>;
+}
 
 export default function Trips() {
   const { workspaceId } = useWorkspace();
+  const location = useLocation();
   const [trips,  setTrips]   = useState([]);
   const [places, setPlaces]  = useState([]);
   const [loading, setLoading]= useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing,  setEditing]  = useState(null);
   const [viewing,  setViewing]  = useState(null);
-  const [logState, setLogState] = useState({});
   const [logisticsEdit, setLogisticsEdit]   = useState({});
   const [logisticsDirty, setLogisticsDirty] = useState(false);
   const [expandedSlot, setExpandedSlot]     = useState(null);
+  const [viewMode,     setViewMode]         = useState('list');
 
   const load = async () => {
     setLoading(true);
-    const [t, p] = await Promise.all([getTrips(workspaceId), getPlaces(workspaceId)]);
+    const [t, p] = await Promise.all([getTrips(workspaceId), getPlacesWithViews(workspaceId)]);
     setTrips(t);
     setPlaces(p);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, [workspaceId]);
+
+  // Auto-open a trip when navigated here with state (e.g. from Oracle Board)
+  useEffect(() => {
+    if (!location.state?.openTripId || trips.length === 0) return;
+    const trip = trips.find(t => t.id === location.state.openTripId);
+    if (trip) setViewing(trip);
+  }, [trips]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSave = async (form) => {
     if (editing) await updateTrip(workspaceId, editing.id, form);
@@ -43,12 +77,6 @@ export default function Trips() {
     await load();
   };
 
-  const handleMarkComplete = async () => {
-    await updateTrip(workspaceId, viewing.id, { status: 'completed' });
-    await load();
-    setViewing(trips.find(t => t.id === viewing.id) || null);
-  };
-
   const handleSuggestDetail = async () => {
     const newItinerary = generateItinerary(places, viewing);
     setViewing(v => ({ ...v, itinerary: newItinerary }));
@@ -60,8 +88,9 @@ export default function Trips() {
   useEffect(() => {
     if (!viewing) return;
     setLogisticsEdit({
-      accommodation:         viewing.accommodation         || '',
-      accommodationHood:     viewing.accommodationHood     || '',
+      accommodations: viewing.accommodations?.length
+        ? viewing.accommodations
+        : (viewing.accommodation ? [{ name: viewing.accommodation, neighborhood: viewing.accommodationHood || '', checkIn: '', checkOut: '' }] : []),
       arrivalTime:           viewing.arrivalTime           || '',
       departureTime:         viewing.departureTime         || '',
       travelTimeFromAirport: viewing.travelTimeFromAirport || '',
@@ -113,47 +142,27 @@ export default function Trips() {
     await updateTrip(workspaceId, viewing.id, { itinerary: newItinerary });
   };
 
-  // Save the post-trip log and optionally update place statuses
-  const handleSaveLog = async () => {
-    const logEntries = [];
-    for (const [key, val] of Object.entries(logState)) {
-      if (!val.visited) continue;
-      const [dayIdx, slotIdx] = key.split('-').map(Number);
-      const slot = viewing.itinerary?.[dayIdx]?.slots?.[slotIdx];
-      if (!slot) continue;
-      logEntries.push({
-        placeId:   slot.placeId,
-        placeName: slot.placeName || slot.placeId,
-        date:      viewing.itinerary[dayIdx].date,
-        rating:    val.rating || null,
-        notes:     val.notes || '',
-      });
-      // Update the place's visitHistory if it's a known place
-      if (slot.placeId && slot.placeId !== '__custom__') {
-        const place = places.find(p => p.id === slot.placeId);
-        if (place) {
-          const entry = {
-            tripId:    viewing.id,
-            tripLabel: viewing.label,
-            date:      viewing.itinerary[dayIdx].date,
-            rating:    val.rating || null,
-            notes:     val.notes || '',
-          };
-          const updated = [...(place.visitHistory || []), entry];
-          await updatePlace(workspaceId, slot.placeId, { visitHistory: updated });
-        }
+  const handleSlotReschedule = async (fromDay, fromOrig, toDay, toSection) => {
+    const srcSlot = viewing.itinerary[fromDay].slots[fromOrig];
+    if (fromDay === toDay && slotSection(srcSlot) === toSection) { setExpandedSlot(null); return; }
+    const movedSlot = { ...srcSlot, section: toSection };
+    const newItinerary = viewing.itinerary.map((day, di) => {
+      if (di === fromDay && di === toDay) {
+        return { ...day, slots: day.slots.map((s, si) => si === fromOrig ? movedSlot : s) };
       }
-    }
-    // Persist log to trip
-    const existing = viewing.log || [];
-    await updateTrip(workspaceId, viewing.id, { log: [...existing, ...logEntries], status: 'completed' });
-    setLogState({});
-    await load();
-    setViewing(null);
+      if (di === fromDay) return { ...day, slots: day.slots.filter((_, si) => si !== fromOrig) };
+      if (di === toDay)   return { ...day, slots: [...day.slots, movedSlot] };
+      return day;
+    });
+    setViewing(v => ({ ...v, itinerary: newItinerary }));
+    setExpandedSlot(null);
+    await updateTrip(workspaceId, viewing.id, { itinerary: newItinerary });
   };
 
-  const upcoming  = trips.filter(t => t.status !== 'completed');
-  const completed = trips.filter(t => t.status === 'completed');
+  const upcoming  = trips.filter(t => t.status !== 'completed')
+    .sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+  const completed = trips.filter(t => t.status === 'completed')
+    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
 
   const fmtDate = (d) => d
     ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' })
@@ -175,23 +184,39 @@ export default function Trips() {
   return (
     <div className={styles.page}>
 
+      <NavCards />
+
       <div className={styles.pageHeader}>
         <div className={styles.titleRow}>
           <div>
-            <h1 className={styles.pageTitle}>The Journey</h1>
+            <h1 className={styles.pageTitle}>The Journeys</h1>
             <p className={styles.pageSub}>
               {upcoming.length} upcoming · {completed.length} completed
             </p>
           </div>
-          <button className="btn btn-gold"
-            onClick={() => { setEditing(null); setShowForm(true); }}>
-            ✦ Plan Trip
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <div className={styles.viewToggle}>
+              <button
+                className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
+                onClick={() => setViewMode('list')}
+              >☰ List</button>
+              <button
+                className={`${styles.viewBtn} ${viewMode === 'calendar' ? styles.viewBtnActive : ''}`}
+                onClick={() => setViewMode('calendar')}
+              >📅 Calendar</button>
+            </div>
+            <button className="btn btn-gold"
+              onClick={() => { setEditing(null); setShowForm(true); }}>
+              ✦ Plan Trip
+            </button>
+          </div>
         </div>
       </div>
 
       {loading ? (
         <div className={styles.loading}><span>🌙</span><p>Charting the course…</p></div>
+      ) : viewMode === 'calendar' ? (
+        <TripCalendar trips={trips} onTripClick={setViewing} workspaceId={workspaceId} />
       ) : trips.length === 0 ? (
         <div className={styles.empty}>
           <span className={styles.emptyIcon}>🌙</span>
@@ -216,20 +241,40 @@ export default function Trips() {
             </section>
           )}
 
-          {completed.length > 0 && (
-            <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                <span>⭐</span> Past Journeys
-              </h2>
-              <div className={styles.grid}>
-                {completed.map((trip, i) => (
-                  <div key={trip.id} style={{ animationDelay:`${i*40}ms` }} className={styles.cardWrap}>
-                    <TripCard trip={trip} onClick={() => setViewing(trip)} />
+          {completed.length > 0 && (() => {
+            const lastTrip = completed[0];
+            return (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>
+                  <span>⭐</span> Past Journeys
+                </h2>
+                {lastTrip.log?.length > 0 && (
+                  <div className={styles.recapCard} onClick={() => setViewing(lastTrip)}>
+                    <div className={styles.recapLabel}>
+                      <span className={styles.recapIcon}>⭐</span>
+                      <span className={styles.recapTitle}>Last Time: {lastTrip.label}</span>
+                    </div>
+                    <div className={styles.recapChips}>
+                      {lastTrip.log.map((entry, i) => (
+                        <div key={i} className={styles.recapChip}>
+                          <span className={styles.recapChipName}>{entry.placeName}</span>
+                          {entry.rating && <span className={styles.recapChipRating}>{STATUS_META[entry.rating]?.icon}</span>}
+                        </div>
+                      ))}
+                    </div>
+                    <span className={styles.recapLink}>See full trip log ✦</span>
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
+                )}
+                <div className={styles.grid}>
+                  {completed.map((trip, i) => (
+                    <div key={trip.id} style={{ animationDelay:`${i*40}ms` }} className={styles.cardWrap}>
+                      <TripCard trip={trip} onClick={() => setViewing(trip)} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
         </>
       )}
 
@@ -264,29 +309,66 @@ export default function Trips() {
                 <p className={styles.detailSectionLabel}>Logistics</p>
                 <div className={styles.logisticsForm}>
 
-                  <AccommodationSearch onSelect={data => {
-                    if (data.name)         setLog('accommodation',     data.name);
-                    if (data.neighborhood) setLog('accommodationHood', data.neighborhood);
-                  }} />
-
-                  <div className={styles.logRow2}>
-                    <div className={styles.logField}>
-                      <label className={styles.logLabel}>🏨 Staying At</label>
-                      <input className={`form-input ${styles.logInput}`}
-                        value={logisticsEdit.accommodation || ''}
-                        onChange={e => setLog('accommodation', e.target.value)}
-                        placeholder="Hotel, Airbnb, friend's place…" />
+                  {(logisticsEdit.accommodations || []).map((acc, idx) => (
+                    <div key={idx} className={styles.logAccEntry}>
+                      <div className={styles.logAccHeader}>
+                        <span className={styles.logAccLabel}>
+                          {(logisticsEdit.accommodations.length > 1) ? `Place ${idx + 1}` : '🏨 Accommodation'}
+                        </span>
+                        <button type="button" className={styles.logAccRemove}
+                          onClick={() => setLog('accommodations', logisticsEdit.accommodations.filter((_, i) => i !== idx))}>
+                          ✕
+                        </button>
+                      </div>
+                      <AccommodationSearch key={idx} onSelect={data => {
+                        const updated = (logisticsEdit.accommodations || []).map((a, i) =>
+                          i === idx ? { ...a, ...(data.name ? { name: data.name } : {}), ...(data.neighborhood ? { neighborhood: data.neighborhood } : {}) } : a
+                        );
+                        setLog('accommodations', updated);
+                      }} />
+                      <div className={styles.logRow2}>
+                        <div className={styles.logField}>
+                          <label className={styles.logLabel}>Staying At</label>
+                          <input className={`form-input ${styles.logInput}`}
+                            value={acc.name || ''}
+                            onChange={e => setLog('accommodations', logisticsEdit.accommodations.map((a, i) => i === idx ? { ...a, name: e.target.value } : a))}
+                            placeholder="Hotel, Airbnb…" />
+                        </div>
+                        <div className={styles.logField}>
+                          <label className={styles.logLabel}>Neighborhood</label>
+                          <select className={`form-select ${styles.logInput}`}
+                            value={acc.neighborhood || ''}
+                            onChange={e => setLog('accommodations', logisticsEdit.accommodations.map((a, i) => i === idx ? { ...a, neighborhood: e.target.value } : a))}>
+                            <option value="">— Select —</option>
+                            {NEIGHBORHOODS.map(n => <option key={n} value={n}>{n}</option>)}
+                          </select>
+                        </div>
+                      </div>
+                      <div className={styles.logRow2}>
+                        <div className={styles.logField}>
+                          <label className={styles.logLabel}>Check-in</label>
+                          <input className={`form-input ${styles.logInput}`} type="date"
+                            value={acc.checkIn || ''}
+                            onChange={e => setLog('accommodations', logisticsEdit.accommodations.map((a, i) => i === idx ? { ...a, checkIn: e.target.value } : a))} />
+                        </div>
+                        <div className={styles.logField}>
+                          <label className={styles.logLabel}>Check-out</label>
+                          <input className={`form-input ${styles.logInput}`} type="date"
+                            value={acc.checkOut || ''}
+                            onChange={e => setLog('accommodations', logisticsEdit.accommodations.map((a, i) => i === idx ? { ...a, checkOut: e.target.value } : a))} />
+                        </div>
+                      </div>
                     </div>
-                    <div className={styles.logField}>
-                      <label className={styles.logLabel}>Neighborhood</label>
-                      <select className={`form-select ${styles.logInput}`}
-                        value={logisticsEdit.accommodationHood || ''}
-                        onChange={e => setLog('accommodationHood', e.target.value)}>
-                        <option value="">— Select —</option>
-                        {NEIGHBORHOODS.map(n => <option key={n} value={n}>{n}</option>)}
-                      </select>
-                    </div>
-                  </div>
+                  ))}
+                  <LogCoverageStatus
+                    accommodations={logisticsEdit.accommodations || []}
+                    startDate={viewing.startDate}
+                    endDate={viewing.endDate}
+                  />
+                  <button type="button" className={styles.logAddAccBtn}
+                    onClick={() => setLog('accommodations', [...(logisticsEdit.accommodations || []), { name: '', neighborhood: '', checkIn: '', checkOut: '' }])}>
+                    + {(logisticsEdit.accommodations?.length) ? 'Add Another Place' : 'Add Accommodation'}
+                  </button>
 
                   <div className={styles.logRow2}>
                     <div className={styles.logField}>
@@ -357,6 +439,7 @@ export default function Trips() {
                       if (!day.slots?.length) return null;
                       const isFirst = dayIdx === firstIdx;
                       const isLast  = dayIdx === lastIdx;
+                      const slotsWithIdx = day.slots.map((slot, origIdx) => ({ slot, origIdx }));
                       return (
                         <div key={day.date} className={styles.detailDay}>
                           <p className={styles.detailDayTitle}>
@@ -365,52 +448,70 @@ export default function Trips() {
                           {isFirst && viewing.arrivalTime && (
                             <div className={styles.travelNote}>✈️ Arriving {fmtTime(viewing.arrivalTime)}</div>
                           )}
-                          {[...day.slots.map((slot, origIdx) => ({ slot, origIdx }))]
-                            .sort((a, b) => parseTime(a.slot.time) - parseTime(b.slot.time))
-                            .map(({ slot, origIdx }) => {
-                              const isExpanded = expandedSlot?.dayIdx === dayIdx && expandedSlot?.origIdx === origIdx;
-                              return (
-                                <div key={origIdx} className={`${styles.detailSlot} ${slot.suggested ? styles.detailSlotSuggested : ''} ${isExpanded ? styles.detailSlotExpanded : ''}`}>
-                                  {!isExpanded ? (
-                                    <div className={styles.slotClickable}
-                                      onClick={() => setExpandedSlot({ dayIdx, origIdx })}>
-                                      {slot.time && <span className={styles.slotTime}>{slot.time}</span>}
-                                      <span className={styles.slotName}>{placeName(slot) || '—'}</span>
-                                      {slot.suggested && <span className={styles.slotSuggestedMark}>✦</span>}
-                                      {slot.notes && <span className={styles.slotNotes}>{slot.notes}</span>}
-                                      <span className={styles.slotEditHint}>✎</span>
-                                    </div>
-                                  ) : (
-                                    <div className={styles.slotEditor}>
-                                      <div className={styles.slotEditorTop}>
-                                        {slot.time && <span className={styles.slotTime}>{slot.time}</span>}
-                                        <select className={`form-select ${styles.slotEditorSelect}`}
-                                          value={slot.placeId || ''}
-                                          onChange={e => handleSlotChangePlace(dayIdx, origIdx, e.target.value)}>
-                                          <option value="">— Pick a place —</option>
-                                          {[...places].sort((a, b) => a.name.localeCompare(b.name)).map(p => (
-                                            <option key={p.id} value={p.id}>{p.name}</option>
-                                          ))}
-                                        </select>
-                                        <button type="button" className={styles.slotEditorCancel}
-                                          onClick={() => setExpandedSlot(null)}>✕</button>
-                                      </div>
-                                      <div className={styles.slotEditorActions}>
-                                        <button type="button" className={styles.slotEditorBtn}
-                                          onClick={() => handleSlotSuggest(dayIdx, origIdx)}>
-                                          🔄 New Suggestion
-                                        </button>
-                                        <button type="button" className={`${styles.slotEditorBtn} ${styles.slotEditorDelete}`}
-                                          onClick={() => handleSlotRemove(dayIdx, origIdx)}>
-                                          🗑 Remove
-                                        </button>
-                                      </div>
-                                    </div>
-                                  )}
+                          {SECTIONS.map(sec => {
+                            const secSlots = slotsWithIdx
+                              .filter(({ slot }) => slotSection(slot) === sec.id)
+                              .sort((a, b) => parseTime(a.slot.time) - parseTime(b.slot.time));
+                            if (!secSlots.length) return null;
+                            return (
+                              <div key={sec.id} className={styles.detailSecBlock}>
+                                <div className={styles.detailSecHeader}>
+                                  <span className={styles.detailSecIcon}>{sec.icon}</span>
+                                  <span className={styles.detailSecLabel}>{sec.label}</span>
                                 </div>
-                              );
-                            })
-                          }
+                                {secSlots.map(({ slot, origIdx }) => {
+                                  const isExpanded = expandedSlot?.dayIdx === dayIdx && expandedSlot?.origIdx === origIdx;
+                                  return (
+                                    <div key={origIdx} className={`${styles.detailSlot} ${slot.suggested ? styles.detailSlotSuggested : ''} ${isExpanded ? styles.detailSlotExpanded : ''}`}>
+                                      {!isExpanded ? (
+                                        <div className={styles.slotClickable}
+                                          onClick={() => setExpandedSlot({ dayIdx, origIdx })}>
+                                          {slot.reserved && <span className={styles.slotPin}>📌</span>}
+                                          {slot.time && <span className={styles.slotTime}>{slot.time}</span>}
+                                          <span className={styles.slotName}>{placeName(slot) || '—'}</span>
+                                          {slot.suggested && <span className={styles.slotSuggestedMark}>✦</span>}
+                                          {slot.notes && <span className={styles.slotNotes}>{slot.notes}</span>}
+                                          <span className={styles.slotEditHint}>✎</span>
+                                        </div>
+                                      ) : (
+                                        <div className={styles.slotEditor}>
+                                          <div className={styles.slotEditorTop}>
+                                            {slot.reserved && <span className={styles.slotPin}>📌</span>}
+                                            <span className={styles.slotName}>{placeName(slot) || '—'}</span>
+                                            <button type="button" className={styles.slotEditorCancel}
+                                              onClick={() => setExpandedSlot(null)}>✕</button>
+                                          </div>
+                                          <div className={styles.rescheduleRow}>
+                                            <span className={styles.rescheduleLabel}>Move to:</span>
+                                            <select className={`form-select ${styles.rescheduleSelect}`}
+                                              defaultValue={`${dayIdx}__${sec.id}`}
+                                              onChange={e => {
+                                                const [toDayStr, toSec] = e.target.value.split('__');
+                                                handleSlotReschedule(dayIdx, origIdx, Number(toDayStr), toSec);
+                                              }}>
+                                              {viewing.itinerary.map((d, di) =>
+                                                SECTIONS.map(s => (
+                                                  <option key={`${di}__${s.id}`} value={`${di}__${s.id}`}>
+                                                    Day {d.day} — {s.label}
+                                                  </option>
+                                                ))
+                                              )}
+                                            </select>
+                                          </div>
+                                          <div className={styles.slotEditorActions}>
+                                            <button type="button" className={`${styles.slotEditorBtn} ${styles.slotEditorDelete}`}
+                                              onClick={() => handleSlotRemove(dayIdx, origIdx)}>
+                                              🗑 Remove
+                                            </button>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })}
                           {isLast && viewing.departureTime && (
                             <div className={styles.travelNote}>✈️ Departing {fmtTime(viewing.departureTime)}</div>
                           )}
@@ -420,59 +521,6 @@ export default function Trips() {
                   </div>
                 );
               })()}
-
-              {/* Post-trip log (upcoming trips with itinerary) */}
-              {viewing.status !== 'completed' && viewing.itinerary?.some(d => d.slots?.length > 0) && (
-                <div className={styles.detailSection}>
-                  <p className={styles.detailSectionLabel}>Log This Trip</p>
-                  <p className={styles.logIntro}>
-                    Check off what you did and rate any new places you tried.
-                  </p>
-                  {viewing.itinerary.filter(d => d.slots?.length > 0).map((day, di) => (
-                    <div key={day.date} className={styles.logDay}>
-                      <p className={styles.logDayTitle}>Day {day.day} · {fmtDate(day.date)}</p>
-                      {[...day.slots].sort((a, b) => parseTime(a.time) - parseTime(b.time)).map((slot, si) => {
-                        const key = `${di}-${si}`;
-                        const ls  = logState[key] || {};
-                        return (
-                          <div key={si} className={`${styles.logSlot} ${ls.visited ? styles.logSlotVisited : ''}`}>
-                            <label className={styles.logCheck}>
-                              <input type="checkbox" checked={!!ls.visited}
-                                onChange={e => setLogState(prev => ({
-                                  ...prev, [key]: { ...ls, visited: e.target.checked }
-                                }))} />
-                              <span>{placeName(slot) || '—'}</span>
-                            </label>
-                            {ls.visited && (
-                              <div className={styles.logRateRow}>
-                                {['loved','meh','never_again'].map(r => (
-                                  <button key={r} type="button"
-                                    className={`${styles.rateBtn} ${ls.rating === r ? styles.rateBtnOn : ''}`}
-                                    onClick={() => setLogState(prev => ({
-                                      ...prev, [key]: { ...ls, rating: ls.rating === r ? '' : r }
-                                    }))}>
-                                    {STATUS_META[r].icon} {STATUS_META[r].label}
-                                  </button>
-                                ))}
-                                <input className={`form-input ${styles.logNotes}`}
-                                  value={ls.notes || ''}
-                                  onChange={e => setLogState(prev => ({
-                                    ...prev, [key]: { ...ls, notes: e.target.value }
-                                  }))}
-                                  placeholder="Trip notes for this place…" />
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
-                  <button className="btn btn-gold" style={{ marginTop:'0.75rem', width:'100%' }}
-                    onClick={handleSaveLog}>
-                    ✦ Save Trip Log
-                  </button>
-                </div>
-              )}
 
               {/* Past log */}
               {viewing.log?.length > 0 && (
@@ -503,11 +551,6 @@ export default function Trips() {
                 {viewing.status !== 'completed' && viewing.itinerary?.length > 0 && places.length > 0 && (
                   <button className="btn btn-outline" onClick={handleSuggestDetail}>
                     ✨ Suggest
-                  </button>
-                )}
-                {viewing.status !== 'completed' && (
-                  <button className="btn btn-outline" onClick={handleMarkComplete}>
-                    ⭐ Mark Complete
                   </button>
                 )}
                 <button className="btn btn-gold"

@@ -162,12 +162,13 @@
 }
 
 .modeDesc {
-  font-family: var(--font-italic);
+  font-family: var(--font-italic); font-style: italic;
   font-size: 0.9rem; color: var(--text-muted);
   font-style: italic; line-height: 1.55;
 }
 
 .codeInput {
+  font-variant-numeric: slashed-zero;
   text-align: center;
   font-family: var(--font-heading) !important;
   font-size: 1.5rem !important;

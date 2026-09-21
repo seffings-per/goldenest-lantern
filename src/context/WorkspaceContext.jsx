@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
-import { getUserWorkspace, createWorkspace, joinWorkspace, getWorkspaceInfo } from '../lib/db';
+import { getUserWorkspaces, createWorkspace, joinWorkspace, getWorkspaceInfo } from '../lib/db';
 
 const WorkspaceContext = createContext(null);
 
@@ -8,28 +8,59 @@ export function WorkspaceProvider({ children }) {
   const { user } = useAuth();
   const [workspaceId,   setWorkspaceId]   = useState(undefined); // undefined = loading
   const [workspaceInfo, setWorkspaceInfo] = useState(null);
-  const [error, setError] = useState('');
+  const [workspaces,    setWorkspaces]    = useState([]);         // all workspaces for this user
+  const [error,         setError]         = useState('');
 
-  // Resolve workspace whenever the logged-in user changes
   useEffect(() => {
-    if (!user) { setWorkspaceId(null); return; }
+    if (!user) { setWorkspaceId(null); setWorkspaces([]); setWorkspaceInfo(null); return; }
 
-    getUserWorkspace(user.uid).then(async (wsId) => {
-      if (wsId) {
-        setWorkspaceId(wsId);
-        const info = await getWorkspaceInfo(wsId);
-        setWorkspaceInfo(info);
+    getUserWorkspaces(user.uid).then(async (wsIds) => {
+      if (wsIds.length === 0) {
+        setWorkspaces([]);
+        setWorkspaceId(null);
+        return;
+      }
+      const infos = await Promise.all(wsIds.map(id => getWorkspaceInfo(id)));
+      const valid = infos
+        .map((info, i) => info ? { ...info, id: wsIds[i] } : null)
+        .filter(Boolean);
+      setWorkspaces(valid);
+
+      // Restore last selected workspace from localStorage
+      const saved  = localStorage.getItem(`lantern_ws_${user.uid}`);
+      const target = valid.find(w => w.id === saved) || (valid.length === 1 ? valid[0] : null);
+      if (target) {
+        setWorkspaceId(target.id);
+        setWorkspaceInfo(target);
       } else {
-        setWorkspaceId(null); // null = authenticated but no workspace yet
+        // Multiple workspaces and no saved choice → show picker
+        setWorkspaceId(null);
       }
     });
   }, [user]);
+
+  const selectWorkspace = (wsId) => {
+    const info = workspaces.find(w => w.id === wsId);
+    if (!info) return;
+    localStorage.setItem(`lantern_ws_${user.uid}`, wsId);
+    setWorkspaceId(wsId);
+    setWorkspaceInfo(info);
+  };
+
+  const clearSelection = () => {
+    if (user) localStorage.removeItem(`lantern_ws_${user.uid}`);
+    setWorkspaceId(null);
+    setWorkspaceInfo(null);
+  };
 
   const handleCreate = async () => {
     setError('');
     try {
       const wsId = await createWorkspace(user.uid, user.displayName);
       const info = await getWorkspaceInfo(wsId);
+      const entry = { ...info, id: wsId };
+      setWorkspaces(prev => [...prev, entry]);
+      localStorage.setItem(`lantern_ws_${user.uid}`, wsId);
       setWorkspaceId(wsId);
       setWorkspaceInfo(info);
     } catch (e) {
@@ -42,10 +73,14 @@ export function WorkspaceProvider({ children }) {
     try {
       const wsId = await joinWorkspace(user.uid, user.displayName, code);
       const info = await getWorkspaceInfo(wsId);
+      const entry = { ...info, id: wsId };
+      setWorkspaces(prev => prev.find(w => w.id === wsId) ? prev : [...prev, entry]);
+      localStorage.setItem(`lantern_ws_${user.uid}`, wsId);
       setWorkspaceId(wsId);
       setWorkspaceInfo(info);
     } catch (e) {
       setError(e.message || 'Could not join workspace.');
+      throw e; // re-throw so callers can show their own error UI
     }
   };
 
@@ -53,9 +88,12 @@ export function WorkspaceProvider({ children }) {
     <WorkspaceContext.Provider value={{
       workspaceId,
       workspaceInfo,
+      workspaces,
       error,
-      onCreate: handleCreate,
-      onJoin:   handleJoin,
+      onCreate:       handleCreate,
+      onJoin:         handleJoin,
+      onSwitch:       selectWorkspace,
+      onShowPicker:   clearSelection,
     }}>
       {children}
     </WorkspaceContext.Provider>

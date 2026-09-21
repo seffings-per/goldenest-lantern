@@ -182,7 +182,7 @@
 }
 
 .recContext {
-  font-family: var(--font-italic);
+  font-family: var(--font-italic); font-style: italic;
   font-size: 0.9rem;
   color: var(--text-muted);
   line-height: 1.5;

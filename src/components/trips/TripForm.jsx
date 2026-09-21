@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react';
 import { TRIP_VIBES, NEIGHBORHOODS } from '../../lib/constants';
-import { generateItinerary, swapSuggestion, parseTime } from '../../lib/itinerary';
+import { generateItinerary, swapSuggestion, slotSection } from '../../lib/itinerary';
+
+const SECTIONS = [
+  { id: 'morning',   label: 'Morning',   icon: '☀️' },
+  { id: 'afternoon', label: 'Afternoon', icon: '🌤' },
+  { id: 'evening',   label: 'Evening',   icon: '🌙' },
+];
 import AccommodationSearch from './AccommodationSearch';
 import styles from './TripForm.module.css';
 
@@ -12,8 +18,7 @@ const EMPTY_TRIP = {
   departureTime: '',
   travelTimeFromAirport: '',
   travelTimeToAirport: '',
-  accommodation: '',
-  accommodationHood: '',
+  accommodations: [],
   vibe: '',
   notes: '',
   itinerary: [],
@@ -22,7 +27,17 @@ const EMPTY_TRIP = {
 };
 
 export default function TripForm({ initial = {}, places = [], onSave, onClose }) {
-  const [form, setForm] = useState({ ...EMPTY_TRIP, ...initial });
+  const [form, setForm] = useState(() => {
+    const base = { ...EMPTY_TRIP, ...initial };
+    if (!base.accommodations || base.accommodations.length === 0) {
+      if (initial.accommodation) {
+        base.accommodations = [{ name: initial.accommodation, neighborhood: initial.accommodationHood || '', checkIn: '', checkOut: '' }];
+      } else {
+        base.accommodations = [];
+      }
+    }
+    return base;
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError]   = useState('');
 
@@ -48,11 +63,11 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose })
   }, [form.startDate, form.endDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Slot helpers ──────────────────────────────────────────
-  const addSlot = (dayIdx) => {
+  const addSlot = (dayIdx, section) => {
     setForm(f => ({
       ...f,
       itinerary: f.itinerary.map((d, i) =>
-        i === dayIdx ? { ...d, slots: [...d.slots, { placeId:'', placeName:'', notes:'', time:'', suggested: false }] } : d
+        i === dayIdx ? { ...d, slots: [...d.slots, { placeId:'', placeName:'', notes:'', time:'', section, reserved: false, suggested: false }] } : d
       )
     }));
   };
@@ -78,6 +93,39 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose })
     }));
   };
 
+  // Derive whether a slot is in text-entry mode
+  const inTextMode = (slot) => !!slot.textMode || (!slot.placeId && !!slot.placeName);
+
+  // Toggle between dropdown and text-input mode (clears current value)
+  const toggleSlotMode = (dayIdx, slotIdx) => {
+    setForm(f => ({
+      ...f,
+      itinerary: f.itinerary.map((d, di) =>
+        di !== dayIdx ? d : {
+          ...d,
+          slots: d.slots.map((s, si) =>
+            si !== slotIdx ? s : { ...s, textMode: !inTextMode(s), placeId: '', placeName: '', suggested: false }
+          )
+        }
+      )
+    }));
+  };
+
+  // Typing a name directly — clears any linked place
+  const typeSlotName = (dayIdx, slotIdx, name) => {
+    setForm(f => ({
+      ...f,
+      itinerary: f.itinerary.map((d, di) =>
+        di !== dayIdx ? d : {
+          ...d,
+          slots: d.slots.map((s, si) =>
+            si !== slotIdx ? s : { ...s, placeName: name, placeId: '', suggested: false }
+          )
+        }
+      )
+    }));
+  };
+
   // Selecting a place manually clears the suggested flag
   const selectPlace = (dayIdx, slotIdx, placeId) => {
     const place = places.find(p => p.id === placeId);
@@ -99,6 +147,30 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose })
     }));
   };
 
+  // ── Accommodation helpers ─────────────────────────────────
+  const addAccommodation = () => setForm(f => ({
+    ...f,
+    accommodations: [...f.accommodations, { name: '', neighborhood: '', checkIn: '', checkOut: '' }],
+  }));
+
+  const updateAccommodation = (idx, field, val) => setForm(f => {
+    const newAccommodations = f.accommodations.map((a, i) => i === idx ? { ...a, [field]: val } : a);
+    const result = { ...f, accommodations: newAccommodations };
+    // Auto-expand trip dates to encompass all accommodation dates
+    const checkIns  = newAccommodations.map(a => a.checkIn).filter(Boolean).sort();
+    const checkOuts = newAccommodations.map(a => a.checkOut).filter(Boolean).sort();
+    if (checkIns.length  && (!result.startDate || checkIns[0] < result.startDate))
+      result.startDate = checkIns[0];
+    if (checkOuts.length && (!result.endDate   || checkOuts[checkOuts.length - 1] > result.endDate))
+      result.endDate = checkOuts[checkOuts.length - 1];
+    return result;
+  });
+
+  const removeAccommodation = (idx) => setForm(f => ({
+    ...f,
+    accommodations: f.accommodations.filter((_, i) => i !== idx),
+  }));
+
   // ── Itinerary suggestion ──────────────────────────────────
   const handleSuggest = () => {
     setForm(f => ({ ...f, itinerary: generateItinerary(places, f) }));
@@ -114,7 +186,14 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose })
     if (!form.startDate)    { setError('A start date is required.'); return; }
     setSaving(true);
     try {
-      await onSave(form);
+      const cleanForm = {
+        ...form,
+        itinerary: form.itinerary.map(day => ({
+          ...day,
+          slots: day.slots.map(({ textMode, ...rest }) => rest),
+        })),
+      };
+      await onSave(cleanForm);
       onClose();
     } catch {
       setError('Something went wrong. Please try again.');
@@ -190,24 +269,53 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose })
                 </Field>
               </div>
             </>)}
-            <AccommodationSearch onSelect={data => {
-              if (data.name)         set('accommodation',     data.name);
-              if (data.neighborhood) set('accommodationHood', data.neighborhood);
-            }} />
-            <div className={styles.row2}>
-              <Field label="Staying At">
-                <input className="form-input" value={form.accommodation}
-                  onChange={e => set('accommodation', e.target.value)}
-                  placeholder="Hotel, Airbnb, friend's place…" />
-              </Field>
-              <Field label="Where It's At">
-                <select className="form-select" value={form.accommodationHood}
-                  onChange={e => set('accommodationHood', e.target.value)}>
-                  <option value="">— Neighborhood —</option>
-                  {NEIGHBORHOODS.map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
-              </Field>
-            </div>
+            {form.accommodations.map((acc, idx) => (
+              <div key={idx} className={styles.accEntry}>
+                <div className={styles.accEntryHeader}>
+                  <span className={styles.accEntryLabel}>
+                    {form.accommodations.length > 1 ? `Place ${idx + 1}` : 'Accommodation'}
+                  </span>
+                  <button type="button" className={styles.accEntryRemove}
+                    onClick={() => removeAccommodation(idx)}>✕</button>
+                </div>
+                <AccommodationSearch key={idx} onSelect={data => {
+                  if (data.name)         updateAccommodation(idx, 'name',         data.name);
+                  if (data.neighborhood) updateAccommodation(idx, 'neighborhood', data.neighborhood);
+                }} />
+                <div className={styles.row2}>
+                  <Field label="Staying At">
+                    <input className="form-input" value={acc.name}
+                      onChange={e => updateAccommodation(idx, 'name', e.target.value)}
+                      placeholder="Hotel, Airbnb, friend's place…" />
+                  </Field>
+                  <Field label="Neighborhood">
+                    <select className="form-select" value={acc.neighborhood}
+                      onChange={e => updateAccommodation(idx, 'neighborhood', e.target.value)}>
+                      <option value="">— Neighborhood —</option>
+                      {NEIGHBORHOODS.map(n => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </Field>
+                </div>
+                <div className={styles.row2}>
+                  <Field label="Check-in">
+                    <input className="form-input" type="date" value={acc.checkIn}
+                      onChange={e => updateAccommodation(idx, 'checkIn', e.target.value)} />
+                  </Field>
+                  <Field label="Check-out">
+                    <input className="form-input" type="date" value={acc.checkOut}
+                      onChange={e => updateAccommodation(idx, 'checkOut', e.target.value)} />
+                  </Field>
+                </div>
+              </div>
+            ))}
+            <CoverageStatus
+              accommodations={form.accommodations}
+              startDate={form.startDate}
+              endDate={form.endDate}
+            />
+            <button type="button" className={styles.addAccBtn} onClick={addAccommodation}>
+              + {form.accommodations.length ? 'Add Another Place' : 'Add Accommodation'}
+            </button>
           </Sec>
 
           <Sec label="The Vibe" glyph="☽">
@@ -247,54 +355,79 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose })
                     <span className={styles.dayDate}>{fmtDate(day.date)}</span>
                   </div>
 
-                  {[...day.slots.map((slot, si) => ({ slot, si }))]
-                    .sort((a, b) => parseTime(a.slot.time) - parseTime(b.slot.time))
-                    .map(({ slot, si }) => (
-                    <div key={si} className={`${styles.slot} ${slot.suggested ? styles.slotSuggested : ''}`}>
-                      {slot.suggested && (
-                        <div className={styles.suggestedBadge}>✦ suggested — swap or keep</div>
-                      )}
-                      <div className={styles.slotRow}>
-                        <input className={`form-input ${styles.slotTime}`}
-                          value={slot.time}
-                          onChange={e => updateSlot(di, si, 'time', e.target.value)}
-                          placeholder="Time" />
-                        <select className={`form-select ${styles.slotPlace}`}
-                          value={slot.placeId}
-                          onChange={e => selectPlace(di, si, e.target.value)}>
-                          <option value="">— Pick a place —</option>
-                          {places.map(p => (
-                            <option key={p.id} value={p.id}>{p.name}</option>
-                          ))}
-                          <option value="__custom__">+ Custom / unlisted</option>
-                        </select>
-                        {slot.suggested && (
-                          <button type="button" className={styles.swapBtn}
-                            title="Try a different place"
-                            onClick={() => handleSwap(di, si)}>
-                            🔄
-                          </button>
-                        )}
-                        <button className={styles.removeSlot}
-                          onClick={() => removeSlot(di, si)}>✕</button>
+                  {SECTIONS.map(sec => {
+                    const secSlots = day.slots
+                      .map((slot, si) => ({ slot, si }))
+                      .filter(({ slot }) => slotSection(slot) === sec.id);
+                    return (
+                      <div key={sec.id} className={styles.sectionBlock}>
+                        <div className={styles.sectionHeader}>
+                          <span className={styles.sectionIcon}>{sec.icon}</span>
+                          <span className={styles.sectionLabel}>{sec.label}</span>
+                        </div>
+                        {secSlots.map(({ slot, si }) => (
+                          <div key={si} className={`${styles.slot} ${slot.suggested ? styles.slotSuggested : ''}`}>
+                            {slot.suggested && (
+                              <div className={styles.suggestedBadge}>✦ suggested — swap or keep</div>
+                            )}
+                            <div className={styles.slotTopRow}>
+                              <div className={styles.slotTimeRow}>
+                                <span className={styles.slotTimeLabel}>Time</span>
+                                <input className={`form-input ${styles.slotTimeInput}`}
+                                  type="time"
+                                  value={slot.time || ''}
+                                  onChange={e => updateSlot(di, si, 'time', e.target.value)} />
+                                <span className={styles.slotTimeOptional}>optional</span>
+                              </div>
+                              <button
+                                type="button"
+                                className={`${styles.reservedBtn} ${slot.reserved ? styles.reservedBtnOn : ''}`}
+                                title={slot.reserved ? 'Reserved — click to unmark' : 'Mark as reserved'}
+                                onClick={() => updateSlot(di, si, 'reserved', !slot.reserved)}
+                              >📌</button>
+                            </div>
+                            {inTextMode(slot) ? (
+                              <div className={styles.slotRow}>
+                                <input className={`form-input ${styles.slotNameInput}`}
+                                  value={slot.placeName || ''}
+                                  onChange={e => typeSlotName(di, si, e.target.value)}
+                                  placeholder="Type a stop name…" />
+                                {slot.suggested && (
+                                  <button type="button" className={styles.swapBtn} title="Try a different place" onClick={() => handleSwap(di, si)}>🔄</button>
+                                )}
+                                <button type="button" className={styles.slotModeToggle} title="Pick from your places" onClick={() => toggleSlotMode(di, si)}>↓ pick</button>
+                                <button className={styles.removeSlot} onClick={() => removeSlot(di, si)}>✕</button>
+                              </div>
+                            ) : (
+                              <div className={styles.slotRow}>
+                                <select className={`form-select ${styles.slotNameInput}`}
+                                  value={slot.placeId || ''}
+                                  onChange={e => selectPlace(di, si, e.target.value)}>
+                                  <option value="">— Pick a place —</option>
+                                  {places.map(p => (
+                                    <option key={p.id} value={p.id}>{p.name}</option>
+                                  ))}
+                                </select>
+                                {slot.suggested && (
+                                  <button type="button" className={styles.swapBtn} title="Try a different place" onClick={() => handleSwap(di, si)}>🔄</button>
+                                )}
+                                <button type="button" className={styles.slotModeToggle} title="Type a custom name" onClick={() => toggleSlotMode(di, si)}>✎ type</button>
+                                <button className={styles.removeSlot} onClick={() => removeSlot(di, si)}>✕</button>
+                              </div>
+                            )}
+                            <input className="form-input"
+                              value={slot.notes || ''}
+                              onChange={e => updateSlot(di, si, 'notes', e.target.value)}
+                              placeholder="Notes for this stop…"
+                              style={{ marginTop:'0.4rem' }} />
+                          </div>
+                        ))}
+                        <button className={styles.addSlot} onClick={() => addSlot(di, sec.id)}>
+                          + Add to {sec.label}
+                        </button>
                       </div>
-                      {slot.placeId === '__custom__' && (
-                        <input className="form-input"
-                          value={slot.placeName}
-                          onChange={e => updateSlot(di, si, 'placeName', e.target.value)}
-                          placeholder="Place name" style={{ marginTop:'0.4rem' }} />
-                      )}
-                      <input className="form-input"
-                        value={slot.notes}
-                        onChange={e => updateSlot(di, si, 'notes', e.target.value)}
-                        placeholder="Notes for this stop…"
-                        style={{ marginTop:'0.4rem' }} />
-                    </div>
-                  ))}
-
-                  <button className={styles.addSlot} onClick={() => addSlot(di)}>
-                    + Add Stop
-                  </button>
+                    );
+                  })}
                 </div>
               ))}
             </Sec>
@@ -312,6 +445,23 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose })
       </div>
     </div>
   );
+}
+
+function CoverageStatus({ accommodations, startDate, endDate }) {
+  if (!startDate || !endDate) return null;
+  if (!accommodations.some(a => a.checkIn && a.checkOut)) return null;
+  const dates = [];
+  const cur = new Date(startDate + 'T12:00:00');
+  const end = new Date(endDate + 'T12:00:00');
+  while (cur <= end) { dates.push(cur.toISOString().split('T')[0]); cur.setDate(cur.getDate() + 1); }
+  const covered = new Set();
+  for (const a of accommodations) {
+    if (!a.checkIn || !a.checkOut) continue;
+    for (const d of dates) { if (d >= a.checkIn && d <= a.checkOut) covered.add(d); }
+  }
+  const gaps = dates.filter(d => !covered.has(d));
+  if (gaps.length === 0) return <p className={styles.coverageOk}>✓ All trip dates covered</p>;
+  return <p className={styles.coverageGap}>⚠ {gaps.length} day{gaps.length > 1 ? 's' : ''} not covered — add another accommodation below</p>;
 }
 
 function Sec({ label, glyph, children }) {

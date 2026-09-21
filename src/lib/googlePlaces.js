@@ -1,15 +1,14 @@
 import { Loader } from '@googlemaps/js-api-loader';
 
 let loader;
-let loadFailed = false;
 let placesLib    = null;
 let mapsLib      = null;
 let markerLib    = null;
 let geocodingLib = null;
+let coreLib      = null;
 
 function getLoader() {
   if (!loader) {
-    window.gm_authFailure = () => { loadFailed = true; };
     loader = new Loader({
       apiKey: import.meta.env.VITE_GOOGLE_MAPS_KEY || '',
       version: 'weekly',
@@ -19,43 +18,31 @@ function getLoader() {
 }
 
 export async function loadPlacesLib() {
-  if (loadFailed) throw new Error('Maps load failed');
   if (placesLib) return placesLib;
-  try {
-    placesLib = await getLoader().importLibrary('places');
-    return placesLib;
-  } catch (e) {
-    loadFailed = true;
-    throw e;
-  }
+  placesLib = await getLoader().importLibrary('places');
+  return placesLib;
+}
+
+export async function loadCoreLib() {
+  if (coreLib) return coreLib;
+  coreLib = await getLoader().importLibrary('core');
+  return coreLib;
 }
 
 export async function loadMapsLib() {
-  if (loadFailed) throw new Error('Maps load failed');
   if (mapsLib) return mapsLib;
-  try {
-    mapsLib = await getLoader().importLibrary('maps');
-    return mapsLib;
-  } catch (e) {
-    loadFailed = true;
-    throw e;
-  }
+  mapsLib = await getLoader().importLibrary('maps');
+  return mapsLib;
 }
 
 export async function loadMarkerLib() {
-  if (loadFailed) throw new Error('Maps load failed');
   if (markerLib) return markerLib;
-  try {
-    markerLib = await getLoader().importLibrary('marker');
-    return markerLib;
-  } catch (e) {
-    loadFailed = true;
-    throw e;
-  }
+  markerLib = await getLoader().importLibrary('marker');
+  return markerLib;
 }
 
 export async function geocodeAddress(address) {
-  if (loadFailed || !address) return null;
+  if (!address) return null;
   try {
     if (!geocodingLib) geocodingLib = await getLoader().importLibrary('geocoding');
     const { Geocoder } = geocodingLib;

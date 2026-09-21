@@ -1,0 +1,47 @@
+.wrap {
+  position: relative;
+  flex: 1;
+}
+
+.input {
+  width: 100%;
+  font-size: 0.88rem;
+}
+
+.list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: rgba(3, 18, 54, 0.98);
+  border: 1px solid rgba(59,130,246,0.28);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  z-index: 100;
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem 0;
+  overflow: hidden;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0.85rem;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.item:hover { background: rgba(255,255,255,0.06); }
+
+.main {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.sub {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}

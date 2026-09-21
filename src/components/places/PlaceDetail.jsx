@@ -2,7 +2,7 @@ import { CATEGORIES, BEST_FOR, STATUS_META } from '../../lib/constants';
 import styles from './PlaceDetail.module.css';
 
 export default function PlaceDetail({ place, onEdit, onDelete, onClose }) {
-  const status = STATUS_META[place.status] || STATUS_META.want_to_try;
+  const status = STATUS_META[place.status] || { label: 'Unrated', icon: '◇', color: '#5a5270', stars: 0 };
   const cats = CATEGORIES.filter(c => (place.categories || []).includes(c.id));
 
   return (

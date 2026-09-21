@@ -1,8 +1,8 @@
-import { CATEGORIES, STATUS_META } from '../../lib/constants';
+import { CATEGORIES, STATUS_META, RATED_STATUSES } from '../../lib/constants';
 import styles from './PlaceCard.module.css';
 
 export default function PlaceCard({ place, onClick }) {
-  const status = STATUS_META[place.status] || STATUS_META.want_to_try;
+  const status = STATUS_META[place.status] || { label: 'Unrated', icon: '◇', color: '#5a5270', stars: 0 };
   const cats = CATEGORIES.filter(c => (place.categories || []).includes(c.id));
   const lastVisit = place.visitHistory?.at(-1);
 
@@ -22,8 +22,23 @@ export default function PlaceCard({ place, onClick }) {
       </div>
 
       <div className={styles.statusBadge}>
-        <span className={styles.statusIcon}>{status.icon}</span>
-        <span className={styles.statusLabel}>{status.label}</span>
+        {place.status === 'want_to_try' ? (
+          <>
+            <span className={styles.statusIcon}>🔖</span>
+            <span className={styles.statusLabel}>Want to Try</span>
+          </>
+        ) : (
+          <>
+            <span className={styles.starRow}>
+              {RATED_STATUSES.map((key, i) => (
+                <span key={key} className={styles.star} style={{ color: status.color }}>
+                  {(i + 1) <= (status.stars ?? 0) ? '★' : '☆'}
+                </span>
+              ))}
+            </span>
+            <span className={styles.statusLabel}>{status.label}</span>
+          </>
+        )}
       </div>
 
       <h3 className={styles.name}>{place.name}</h3>

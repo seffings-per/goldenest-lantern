@@ -32,7 +32,7 @@
   --font-display: 'Cinzel Decorative', serif;
   --font-heading: 'Cinzel', serif;
   --font-body:    'Crimson Pro', serif;
-  --font-italic:  'IM Fell English', serif;
+  --font-italic:  'Crimson Pro', serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }

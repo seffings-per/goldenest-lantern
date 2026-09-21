@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadMapsLib, loadMarkerLib, geocodeAddress, MAPS_KEY_SET } from '../../lib/googlePlaces';
+import { loadCoreLib, loadMapsLib, loadMarkerLib, geocodeAddress, MAPS_KEY_SET } from '../../lib/googlePlaces';
 import { STATUS_META } from '../../lib/constants';
 import styles from './PlacesMap.module.css';
 
 const NOLA = { lat: 29.9511, lng: -90.0715 };
 
-export default function PlacesMap({ places, onPlaceClick, onLocationUpdate }) {
+export default function PlacesMap({ places, onPlaceClick, onLocationUpdate, height = 520 }) {
   const containerRef = useRef(null);
   const mapRef       = useRef(null);
+  const coreLibRef   = useRef(null);
   const mapsLibRef   = useRef(null);
   const markerLibRef = useRef(null);
   const markersRef   = useRef([]);
@@ -19,9 +20,13 @@ export default function PlacesMap({ places, onPlaceClick, onLocationUpdate }) {
     if (!MAPS_KEY_SET) { setError('no-key'); return; }
     let cancelled = false;
 
-    Promise.all([loadMapsLib(), loadMarkerLib()])
-      .then(([ml, mkl]) => {
+    (async () => {
+      try {
+        const cl  = await loadCoreLib();
+        const ml  = await loadMapsLib();
+        const mkl = await loadMarkerLib();
         if (cancelled) return;
+        coreLibRef.current   = cl;
         mapsLibRef.current   = ml;
         markerLibRef.current = mkl;
         const { Map } = ml;
@@ -32,8 +37,13 @@ export default function PlacesMap({ places, onPlaceClick, onLocationUpdate }) {
           clickableIcons: false,
         });
         setMapReady(true);
-      })
-      .catch(() => { if (!cancelled) setError('load-failed'); });
+      } catch (e) {
+        if (!cancelled) {
+          console.error('Map load error:', e);
+          setError(e?.message || 'load-failed');
+        }
+      }
+    })();
 
     return () => { cancelled = true; };
   }, []);
@@ -46,7 +56,7 @@ export default function PlacesMap({ places, onPlaceClick, onLocationUpdate }) {
   async function updateMarkers() {
     const runId = ++runIdRef.current;
     const { AdvancedMarkerElement } = markerLibRef.current;
-    const { LatLngBounds }          = mapsLibRef.current;
+    const { LatLngBounds }          = coreLibRef.current;
 
     markersRef.current.forEach(m => { m.map = null; });
     markersRef.current = [];
@@ -62,12 +72,16 @@ export default function PlacesMap({ places, onPlaceClick, onLocationUpdate }) {
       if (!pos && place.address) {
         pos = await geocodeAddress(place.address);
         if (runIdRef.current !== runId) return;
-        if (pos && onLocationUpdate) onLocationUpdate(place.id, pos);
+        if (pos) {
+          if (onLocationUpdate) onLocationUpdate(place.id, pos);
+        } else {
+          console.warn('Could not geocode:', place.name, place.address);
+        }
       }
 
-      if (!pos) continue;
+      if (!pos) { console.warn('No location for:', place.name); continue; }
 
-      const status = STATUS_META[place.status] || STATUS_META.want_to_try;
+      const status = STATUS_META[place.status] || { label: 'Unrated', icon: '◇', color: '#5a5270', stars: 0 };
       const el = document.createElement('div');
       el.className = styles.marker;
       el.style.setProperty('--mc', status.color);
@@ -105,12 +119,13 @@ export default function PlacesMap({ places, onPlaceClick, onLocationUpdate }) {
     return (
       <div className={styles.errorState}>
         <p>Map could not load.</p>
+        <p style={{ fontSize: '0.75rem', opacity: 0.6, marginTop: '0.5rem' }}>{error}</p>
       </div>
     );
   }
 
   return (
-    <div className={styles.wrapper}>
+    <div className={styles.wrapper} style={{ height }}>
       {!mapReady && <div className={styles.mapLoading}>Loading map…</div>}
       <div ref={containerRef} className={styles.mapContainer} />
     </div>

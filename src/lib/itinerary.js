@@ -17,11 +17,20 @@ export function parseTime(timeStr) {
 }
 
 const TIME_SLOTS = [
-  { time: '11:00 AM', cats: ['brunch', 'coffee'] },
-  { time: '2:00 PM',  cats: ['art', 'shopping', 'outdoors', 'spiritual', 'cheap'] },
-  { time: '7:00 PM',  cats: ['dinner', 'fancy', 'nice', 'dresscode', 'lunch'] },
-  { time: '10:00 PM', cats: ['bars', 'music', 'drag', 'dive', 'latenight'] },
+  { section: 'morning',   time: '11:00 AM', cats: ['brunch', 'coffee'] },
+  { section: 'afternoon', time: '2:00 PM',  cats: ['art', 'shopping', 'outdoors', 'spiritual', 'cheap'] },
+  { section: 'evening',   time: '7:00 PM',  cats: ['dinner', 'fancy', 'nice', 'dresscode', 'lunch'] },
+  { section: 'evening',   time: '10:00 PM', cats: ['bars', 'music', 'drag', 'dive', 'latenight'] },
 ];
+
+// Derive a slot's section from its section field, falling back to time for old data.
+export function slotSection(slot) {
+  if (slot.section) return slot.section;
+  const t = parseTime(slot.time);
+  if (t === Infinity || t < 720)  return 'morning';
+  if (t < 1080)                   return 'afternoon';
+  return 'evening';
+}
 
 // Neighborhoods to cluster per day (rotated by day index)
 const HOOD_GROUPS = [
@@ -31,7 +40,7 @@ const HOOD_GROUPS = [
   ['Mid-City', 'Treme', 'CBD / Warehouse'],
 ];
 
-const PRIORITY = { must_go: 10, want_to_try: 9, tried_liked: 5, loved: 4, meh: 1 };
+const PRIORITY = { must_go: 10, loved: 8, want_to_try: 6, liked: 4, meh: 1 };
 
 // Returns a new itinerary array.
 // Manual slots (suggested !== true) are always preserved.
@@ -176,6 +185,7 @@ function pickForDay(pool, count, preferredHoods, usedIds, allowedTs) {
         placeId:   pick.id,
         placeName: pick.name,
         time:      ts.time,
+        section:   ts.section,
         notes:     '',
         suggested: true,
       });

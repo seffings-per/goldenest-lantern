@@ -170,6 +170,23 @@
   color:var(--text-muted); font-style:italic;
 }
 
+/* Sections within a day */
+.sectionBlock {
+  margin-bottom: 0.65rem;
+}
+.sectionBlock:last-child { margin-bottom: 0; }
+
+.sectionHeader {
+  display: flex; align-items: center; gap: 0.4rem;
+  margin-bottom: 0.35rem; padding-bottom: 0.3rem;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.sectionIcon { font-size: 0.85rem; }
+.sectionLabel {
+  font-family: var(--font-heading); font-size: 0.68rem;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted);
+}
+
 /* Slots */
 .slot {
   background:rgba(255,255,255,0.03);
@@ -178,15 +195,53 @@
   padding:0.6rem 0.75rem;
   margin-bottom:0.4rem;
 }
+.slotTopRow {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.5rem; margin-bottom: 0.35rem;
+}
+.reservedBtn {
+  background: transparent; border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 4px; font-size: 0.85rem; cursor: pointer;
+  padding: 0.15rem 0.35rem; opacity: 0.35; transition: all 0.15s; flex-shrink: 0;
+}
+.reservedBtn:hover { opacity: 0.7; }
+.reservedBtnOn { opacity: 1; border-color: rgba(201,168,76,0.5); }
+
+.slotTimeRow {
+  display:flex; align-items:center; gap:0.5rem;
+}
+.slotTimeLabel {
+  font-family:var(--font-heading); font-size:0.62rem;
+  letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim);
+  white-space:nowrap;
+}
+.slotTimeInput {
+  width:120px; flex-shrink:0;
+  padding:0.35rem 0.5rem !important;
+  font-size:0.82rem !important;
+}
+.slotTimeOptional {
+  font-family:var(--font-body); font-size:0.7rem;
+  color:var(--text-dim); font-style:italic;
+}
+
 .slotRow {
   display:flex; gap:0.4rem; align-items:center;
 }
-.slotTime {
-  width:80px; flex-shrink:0;
-  padding:0.45rem 0.5rem !important;
-  font-size:0.82rem !important;
+.slotNameInput { flex:1; padding:0.4rem 0.6rem !important; font-size:0.85rem !important; }
+
+.slotModeToggle {
+  background:transparent; border:1px solid rgba(201,168,76,0.2);
+  border-radius:4px; color:var(--text-dim);
+  font-family:var(--font-heading); font-size:0.65rem;
+  letter-spacing:0.05em; cursor:pointer;
+  padding:0.2rem 0.45rem; flex-shrink:0;
+  transition:all 0.15s; white-space:nowrap;
 }
-.slotPlace { flex:1; padding:0.45rem 0.6rem !important; font-size:0.85rem !important; }
+.slotModeToggle:hover {
+  border-color:var(--gold); color:var(--gold);
+  background:rgba(201,168,76,0.07);
+}
 .removeSlot {
   background:transparent; border:none; color:var(--text-dim);
   cursor:pointer; font-size:0.8rem; padding:0.2rem 0.4rem;
@@ -215,6 +270,55 @@
   padding:1rem 1.5rem;
   border-top:1px solid rgba(201,168,76,0.15);
   flex-shrink:0;
+}
+
+/* ── Multi-accommodation ── */
+.accEntry {
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(201,168,76,0.15);
+  border-radius:var(--radius);
+  padding:0.85rem 0.9rem;
+  margin-bottom:0.6rem;
+}
+.accEntry:last-of-type { margin-bottom:0; }
+
+.accEntryHeader {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:0.6rem;
+}
+.accEntryLabel {
+  font-family:var(--font-heading); font-size:0.64rem;
+  letter-spacing:0.12em; text-transform:uppercase; color:var(--gold);
+}
+.accEntryRemove {
+  background:transparent; border:none; color:var(--text-dim);
+  cursor:pointer; font-size:0.78rem; padding:0.15rem 0.4rem;
+  border-radius:4px; transition:color 0.15s;
+}
+.accEntryRemove:hover { color:#e06070; }
+
+.addAccBtn {
+  width:100%; padding:0.45rem 0.85rem;
+  background:transparent; border:1px dashed rgba(201,168,76,0.2);
+  border-radius:var(--radius); color:var(--text-dim);
+  font-family:var(--font-heading); font-size:0.7rem;
+  letter-spacing:0.08em; cursor:pointer; margin-top:0.4rem;
+  transition:all 0.15s;
+}
+.addAccBtn:hover {
+  border-color:var(--gold); color:var(--gold);
+  background:rgba(201,168,76,0.05);
+}
+
+.coverageOk {
+  font-family:var(--font-heading); font-size:0.68rem;
+  letter-spacing:0.06em; color:#4caf87;
+  margin:0.4rem 0 0;
+}
+.coverageGap {
+  font-family:var(--font-heading); font-size:0.68rem;
+  letter-spacing:0.06em; color:#e0a030;
+  margin:0.4rem 0 0;
 }
 
 @media (max-width:540px) {

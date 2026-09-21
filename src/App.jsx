@@ -3,16 +3,16 @@ import { useAuth } from './context/AuthContext';
 import { useWorkspace } from './context/WorkspaceContext';
 import Login from './pages/Login';
 import WorkspaceSetup from './pages/WorkspaceSetup';
+import WorkspacePicker from './pages/WorkspacePicker';
 import AppShell from './components/AppShell';
 import LanternIcon from './components/LanternIcon';
 import OracleBoard from './pages/OracleBoard';
 import Places from './pages/Places';
-import People from './pages/People';
 import Trips from './pages/Trips';
 
 export default function App() {
   const { user } = useAuth();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId, workspaces } = useWorkspace();
 
   // Auth still loading, or workspace still resolving
   if (user === undefined || (user && workspaceId === undefined)) {
@@ -23,7 +23,10 @@ export default function App() {
   if (!user) return <Login />;
 
   // Signed in but no workspace yet → setup screen
-  if (workspaceId === null) return <WorkspaceSetup />;
+  if (workspaceId === null && workspaces.length === 0) return <WorkspaceSetup />;
+
+  // Has workspaces but none selected → picker
+  if (workspaceId === null && workspaces.length > 0) return <WorkspacePicker />;
 
   // Fully ready
   return (
@@ -31,7 +34,6 @@ export default function App() {
       <Routes>
         <Route path="/"        element={<OracleBoard />} />
         <Route path="/places"  element={<Places />} />
-        <Route path="/people"  element={<People />} />
         <Route path="/trips"   element={<Trips />} />
         <Route path="*"        element={<Navigate to="/" replace />} />
       </Routes>

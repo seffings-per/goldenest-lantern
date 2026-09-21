@@ -63,6 +63,9 @@
 
 .statusIcon { font-size: 0.85rem; }
 
+.starRow { display: flex; gap: 0.05rem; line-height: 1; }
+.star { font-size: 0.8rem; }
+
 .statusLabel {
   font-family: var(--font-heading);
   font-size: 0.6rem;

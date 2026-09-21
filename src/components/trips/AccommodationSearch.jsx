@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, Component } from 'react';
 import { loadPlacesLib, MAPS_KEY_SET } from '../../lib/googlePlaces';
+import { detectNeighborhood } from '../../lib/constants';
 import styles from './AccommodationSearch.module.css';
 
 class ErrorBoundary extends Component {
@@ -92,23 +93,3 @@ function Inner({ onSelect }) {
   );
 }
 
-// Map a formatted Google address to the nearest NOLA neighborhood label.
-function detectNeighborhood(address) {
-  const checks = [
-    ['French Quarter',   'French Quarter'],
-    ['Marigny',          'Marigny'],
-    ['Bywater',          'Bywater'],
-    ['Garden District',  'Garden District'],
-    ['Uptown',           'Uptown'],
-    ['Mid-City',         'Mid-City'],
-    ['Trem',             'Treme'],
-    ['Warehouse',        'CBD / Warehouse'],
-    ['Algiers',          'Algiers'],
-    ['Frenchmen',        'Frenchmen Street'],
-    ['Magazine',         'Magazine Street'],
-  ];
-  for (const [key, label] of checks) {
-    if (address.includes(key)) return label;
-  }
-  return '';
-}
