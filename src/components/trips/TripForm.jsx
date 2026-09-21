@@ -405,7 +405,7 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose })
                                   onChange={e => selectPlace(di, si, e.target.value)}>
                                   <option value="">— Pick a place —</option>
                                   {places.map(p => (
-                                    <option key={p.id} value={p.id}>{p.name}</option>
+                                    <option key={p.id} value={p.id}>{p.name}{p.neighborhood ? ` · ${p.neighborhood}` : ''}</option>
                                   ))}
                                 </select>
                                 {slot.suggested && (

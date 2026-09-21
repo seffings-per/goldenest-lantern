@@ -309,7 +309,7 @@
   color:var(--gold); margin-bottom:0.5rem;
 }
 .detailSlot {
-  display:flex; align-items:baseline; gap:0.5rem;
+  display:flex; align-items:flex-start; gap:0.5rem;
   font-family:var(--font-body); font-size:0.88rem;
   color:var(--text-muted); padding:0.2rem 0;
   border-bottom:1px solid rgba(255,255,255,0.04);
@@ -506,6 +506,15 @@
 }
 
 .slotPin { font-size: 0.82rem; flex-shrink: 0; }
+
+.slotNameGroup {
+  display: flex; flex-direction: column; gap: 0.05rem; flex: 1; min-width: 0;
+}
+.slotHood {
+  font-family: var(--font-body); font-size: 0.7rem;
+  color: var(--text-dim); font-style: italic;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 
 /* ── Reschedule row ── */
 .rescheduleRow {

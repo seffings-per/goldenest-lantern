@@ -181,6 +181,11 @@ export default function Trips() {
       ? (places.find(p => p.id === slot.placeId)?.name || slot.placeName)
       : slot.placeName;
 
+  const placeNeighborhood = (slot) =>
+    slot.placeId && slot.placeId !== '__custom__'
+      ? (places.find(p => p.id === slot.placeId)?.neighborhood || '')
+      : '';
+
   return (
     <div className={styles.page}>
 
@@ -468,7 +473,10 @@ export default function Trips() {
                                           onClick={() => setExpandedSlot({ dayIdx, origIdx })}>
                                           {slot.reserved && <span className={styles.slotPin}>📌</span>}
                                           {slot.time && <span className={styles.slotTime}>{slot.time}</span>}
-                                          <span className={styles.slotName}>{placeName(slot) || '—'}</span>
+                                          <span className={styles.slotNameGroup}>
+                                            <span className={styles.slotName}>{placeName(slot) || '—'}</span>
+                                            {placeNeighborhood(slot) && <span className={styles.slotHood}>{placeNeighborhood(slot)}</span>}
+                                          </span>
                                           {slot.suggested && <span className={styles.slotSuggestedMark}>✦</span>}
                                           {slot.notes && <span className={styles.slotNotes}>{slot.notes}</span>}
                                           <span className={styles.slotEditHint}>✎</span>
@@ -477,7 +485,10 @@ export default function Trips() {
                                         <div className={styles.slotEditor}>
                                           <div className={styles.slotEditorTop}>
                                             {slot.reserved && <span className={styles.slotPin}>📌</span>}
-                                            <span className={styles.slotName}>{placeName(slot) || '—'}</span>
+                                            <span className={styles.slotNameGroup}>
+                                              <span className={styles.slotName}>{placeName(slot) || '—'}</span>
+                                              {placeNeighborhood(slot) && <span className={styles.slotHood}>{placeNeighborhood(slot)}</span>}
+                                            </span>
                                             <button type="button" className={styles.slotEditorCancel}
                                               onClick={() => setExpandedSlot(null)}>✕</button>
                                           </div>
