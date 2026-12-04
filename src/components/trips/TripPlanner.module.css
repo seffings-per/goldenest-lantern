@@ -31,11 +31,11 @@
 }
 
 .dayHead { display:flex; align-items:baseline; gap:0.5rem; }
-.dayNum {
+.dayDate {
   font-family:var(--font-heading); color:var(--gold);
   font-size:0.95rem; letter-spacing:0.04em;
 }
-.dayDate { font-size:0.8rem; color:var(--text-dim); flex:1; }
+.dayNum { font-size:0.8rem; color:var(--text-dim); flex:1; }
 .mapBtn {
   background:transparent; border:1px solid rgba(201,168,76,0.25);
   color:var(--text-dim); cursor:pointer; font-size:0.62rem;
