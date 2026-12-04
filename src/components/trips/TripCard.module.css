@@ -69,3 +69,11 @@
   -webkit-box-orient:vertical;
   overflow:hidden;
 }
+
+.past {
+  border:1px solid rgba(255,255,255,0.12);
+  border-left:3px solid rgba(255,255,255,0.3);
+  opacity:0.85;
+}
+.past .statusBadge { color:var(--text-dim); }
+.past:hover { box-shadow:0 12px 40px rgba(0,0,0,0.5); }

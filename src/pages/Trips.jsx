@@ -6,6 +6,7 @@ import { getTrips, addTrip, updateTrip, getPlacesWithViews } from '../lib/db';
 import { STATUS_META, NEIGHBORHOODS } from '../lib/constants';
 import AccommodationSearch from '../components/trips/AccommodationSearch';
 import { slotSection, parseTime } from '../lib/itinerary';
+import { tripPhase, todayISO, PHASE_LABEL } from '../lib/tripStatus';
 
 const SECTIONS = [
   { id: 'morning',   label: 'Morning',   icon: '☀️' },
@@ -182,12 +183,12 @@ export default function Trips() {
     await updateTrip(workspaceId, viewing.id, { itinerary: newItinerary });
   };
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayISO();
   const upcoming  = trips
-    .filter(t => t.status !== 'completed' && (!t.startDate || t.startDate >= today))
+    .filter(t => ['upcoming', 'current'].includes(tripPhase(t, today)))
     .sort((a, b) => (a.startDate || '9999').localeCompare(b.startDate || '9999'));
   const archived  = trips
-    .filter(t => t.status !== 'completed' && t.startDate && t.startDate < today)
+    .filter(t => tripPhase(t, today) === 'past')
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
   const completed = trips.filter(t => t.status === 'completed')
     .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
@@ -335,7 +336,7 @@ export default function Trips() {
             <div className={styles.detailHeader}>
               <div>
                 <span className={styles.detailStatus}>
-                  {viewing.status === 'completed' ? '⭐ Completed' : '🌙 Upcoming'}
+                  {PHASE_LABEL[tripPhase(viewing)]}
                 </span>
                 <h2 className={styles.detailName}>{viewing.label}</h2>
                 {viewing.planningMode === 'month' && viewing.planMonth && !viewing.startDate && (

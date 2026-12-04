@@ -1,4 +1,5 @@
 import styles from './TripCard.module.css';
+import { tripPhase, PHASE_LABEL } from '../../lib/tripStatus';
 
 export default function TripCard({ trip, onClick }) {
   const fmtDate = (d) => d
@@ -6,11 +7,11 @@ export default function TripCard({ trip, onClick }) {
     : '';
 
   const totalStops = trip.itinerary?.reduce((acc, d) => acc + (d.slots?.length || 0), 0) || 0;
-  const isCompleted = trip.status === 'completed';
-  const isUpcoming  = !isCompleted;
+  const phase = tripPhase(trip);
+  const isCompleted = phase === 'completed';
 
   return (
-    <article className={`${styles.card} ${isCompleted ? styles.completed : styles.upcoming}`}
+    <article className={`${styles.card} ${isCompleted ? styles.completed : phase === 'past' ? styles.past : styles.upcoming}`}
       onClick={onClick} role="button" tabIndex={0}
       onKeyDown={e => e.key === 'Enter' && onClick?.()}>
 
@@ -21,7 +22,7 @@ export default function TripCard({ trip, onClick }) {
       </div>
 
       <div className={styles.statusBadge}>
-        {isUpcoming ? '🌙 Upcoming' : '⭐ Completed'}
+        {PHASE_LABEL[phase]}
       </div>
 
       <h3 className={styles.name}>{trip.label}</h3>
