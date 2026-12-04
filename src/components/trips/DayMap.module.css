@@ -1,0 +1,78 @@
+.wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid rgba(201,168,76,0.18);
+  margin-top: 0.6rem;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mid-purple);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-style: italic;
+  z-index: 1;
+  font-size: 0.85rem;
+}
+
+.noKey {
+  padding: 0.75rem;
+  color: var(--text-dim);
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.82rem;
+  text-align: center;
+  border: 1px dashed rgba(201,168,76,0.2);
+  border-radius: var(--radius);
+  margin-top: 0.6rem;
+}
+
+.marker {
+  background: var(--mc, #C9A84C);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(255,255,255,0.85);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+}
+
+.markerIcon {
+  font-size: 13px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.markerNum {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: rgba(20,16,30,0.9);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,0.5);
+  pointer-events: none;
+}

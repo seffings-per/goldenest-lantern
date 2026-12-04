@@ -1,9 +1,10 @@
-import { CATEGORIES, STATUS_META, RATED_STATUSES } from '../../lib/constants';
+import { CATEGORIES, STATUS_META, RATED_STATUSES, VIBE_OPTIONS } from '../../lib/constants';
 import styles from './PlaceCard.module.css';
 
 export default function PlaceCard({ place, onClick }) {
   const status = STATUS_META[place.status] || { label: 'Unrated', icon: '◇', color: '#5a5270', stars: 0 };
   const cats = CATEGORIES.filter(c => (place.categories || []).includes(c.id));
+  const vibe = VIBE_OPTIONS.find(v => v.id === place.vibe);
   const lastVisit = place.visitHistory?.at(-1);
 
   return (
@@ -50,8 +51,9 @@ export default function PlaceCard({ place, onClick }) {
         </p>
       )}
 
-      {cats.length > 0 && (
+      {(vibe || cats.length > 0) && (
         <div className={styles.cats}>
+          {vibe && <span className={styles.catIcon} title={vibe.label}>{vibe.icon}</span>}
           {cats.slice(0, 5).map(c => (
             <span key={c.id} className={styles.catIcon} title={c.label}>{c.icon}</span>
           ))}

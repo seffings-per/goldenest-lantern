@@ -10,15 +10,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ── Global places ─────────────────────────────────────────
-    // Any authenticated user can read all global places (shared across
-    // workspaces) and create/update them. Deletion is blocked — a place
-    // is removed from a workspace by deleting its placeView, not the
-    // global record.
     match /places/{placeId} {
-      allow read:   if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if false;
+      allow read, create, update, delete: if request.auth != null;
     }
 
     // ── Feedback (The Planchette) ─────────────────────────────

@@ -9,21 +9,34 @@ class ErrorBoundary extends Component {
   render() { return this.state.crashed ? null : this.props.children; }
 }
 
-export default function AccommodationSearch({ onSelect }) {
-  if (!MAPS_KEY_SET) return null;
+// All-in-one "Staying At" field with embedded Google autocomplete.
+// When a name is set, shows it with neighborhood in parens + a clear button.
+// When empty (or cleared), shows a search input with autocomplete.
+export default function AccommodationSearch({ value, neighborhood, onSelect, onChange, onClear }) {
+  if (!MAPS_KEY_SET) {
+    return (
+      <div className={styles.manualWrap}>
+        <input
+          className={`form-input ${styles.input}`}
+          value={value || ''}
+          onChange={e => onChange(e.target.value)}
+          placeholder="Hotel, Airbnb…"
+        />
+      </div>
+    );
+  }
   return (
     <ErrorBoundary>
-      <Inner onSelect={onSelect} />
+      <Inner value={value} neighborhood={neighborhood} onSelect={onSelect} onChange={onChange} onClear={onClear} />
     </ErrorBoundary>
   );
 }
 
-function Inner({ onSelect }) {
+function Inner({ value, neighborhood, onSelect, onChange, onClear }) {
   const [query, setQuery]             = useState('');
   const [suggestions, setSuggestions] = useState([]);
-  const [filled, setFilled]           = useState(false);
   const [ready, setReady]             = useState(false);
-  const libRef     = useRef(null);
+  const libRef      = useRef(null);
   const debounceRef = useRef(null);
 
   useEffect(() => {
@@ -34,7 +47,7 @@ function Inner({ onSelect }) {
 
   const search = (text) => {
     setQuery(text);
-    setFilled(false);
+    onChange(text);
     clearTimeout(debounceRef.current);
     if (!ready || text.length < 3) { setSuggestions([]); return; }
     debounceRef.current = setTimeout(async () => {
@@ -56,28 +69,45 @@ function Inner({ onSelect }) {
     try {
       const place = suggestion.placePrediction.toPlace();
       await place.fetchFields({ fields: ['displayName', 'formattedAddress'] });
-      onSelect({
-        name:         place.displayName      || '',
-        neighborhood: detectNeighborhood(place.formattedAddress || ''),
-      });
+      const hood = detectNeighborhood(place.formattedAddress || '');
+      onSelect({ name: place.displayName || '', neighborhood: hood });
       setSuggestions([]);
       setQuery('');
-      setFilled(true);
     } catch {}
   };
 
+  const handleClear = () => {
+    setQuery('');
+    setSuggestions([]);
+    onClear();
+  };
+
+  // Filled state — show name with neighborhood and clear button
+  if (value && !query) {
+    return (
+      <div className={styles.filledWrap}>
+        <span className={styles.filledName}>{value}</span>
+        {neighborhood && <span className={styles.filledHood}>({neighborhood})</span>}
+        <button type="button" className={styles.clearBtn} onClick={handleClear} title="Change place">✕</button>
+      </div>
+    );
+  }
+
+  // Search state
   return (
     <div className={styles.wrap}>
-      <label className="form-label">Search Google</label>
       <div className={styles.inputWrap}>
         <span className={styles.icon}>🔍</span>
         <input
           className={`form-input ${styles.input}`}
-          value={query}
+          value={query || value || ''}
           onChange={e => search(e.target.value)}
-          placeholder="Search for your hotel, B&B, rental…"
+          placeholder="Search or type hotel, Airbnb…"
+          autoFocus={!!value}
         />
-        {filled && <span className={styles.filled}>✓ Filled</span>}
+        {value && (
+          <button type="button" className={styles.clearBtnInline} onClick={handleClear}>✕</button>
+        )}
       </div>
       {suggestions.length > 0 && (
         <ul className={styles.list}>
@@ -92,4 +122,3 @@ function Inner({ onSelect }) {
     </div>
   );
 }
-

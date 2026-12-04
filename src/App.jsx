@@ -33,8 +33,10 @@ export default function App() {
     <AppShell>
       <Routes>
         <Route path="/"        element={<OracleBoard />} />
-        <Route path="/places"  element={<Places />} />
-        <Route path="/trips"   element={<Trips />} />
+        <Route path="/places"           element={<Places />} />
+        <Route path="/places/:placeId"  element={<Places />} />
+        <Route path="/trips"         element={<Trips />} />
+        <Route path="/trips/:tripId" element={<Trips />} />
         <Route path="*"        element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

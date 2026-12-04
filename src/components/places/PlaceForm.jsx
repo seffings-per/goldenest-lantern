@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, Component } from 'react';
-import { CATEGORIES, BEST_FOR, NEIGHBORHOODS, STATUS_META, RATED_STATUSES, detectNeighborhood } from '../../lib/constants';
+import { CATEGORIES, BEST_FOR, NEIGHBORHOODS, STATUS_META, RATED_STATUSES, VIBE_OPTIONS, detectNeighborhood } from '../../lib/constants';
 import { EMPTY_PLACE } from '../../lib/placeSchema';
 import { loadPlacesLib, MAPS_KEY_SET } from '../../lib/googlePlaces';
 import styles from './PlaceForm.module.css';
@@ -10,12 +10,31 @@ class SearchErrorBoundary extends Component {
   render() { return this.state.crashed ? null : this.props.children; }
 }
 
-export default function PlaceForm({ initial = {}, onSave, onClose }) {
+function findDuplicates(name, existingPlaces) {
+  if (!name || !existingPlaces?.length) return [];
+  const q = name.trim().toLowerCase();
+  return existingPlaces.filter(p => {
+    const n = (p.name || '').toLowerCase();
+    return n === q || n.includes(q) || q.includes(n);
+  });
+}
+
+export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, onUpdateExisting, onClose }) {
   const [form, setForm] = useState({ ...EMPTY_PLACE, ...initial });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [dupes, setDupes] = useState([]);
+  const [dupeDismissed, setDupeDismissed] = useState(false);
 
-  const set = (field, value) => setForm(f => ({ ...f, [field]: value }));
+  const checkDupes = (name) => {
+    setDupeDismissed(false);
+    setDupes(findDuplicates(name, existingPlaces));
+  };
+
+  const set = (field, value) => {
+    setForm(f => ({ ...f, [field]: value }));
+    if (field === 'name') checkDupes(value);
+  };
 
   const toggleArray = (field, value) => {
     setForm(f => ({
@@ -60,12 +79,16 @@ export default function PlaceForm({ initial = {}, onSave, onClose }) {
             {MAPS_KEY_SET && (
               <SearchErrorBoundary>
                 <GooglePlaceSearch onSelect={data => {
-                  if (data.name)         set('name',         data.name);
-                  if (data.address)      set('address',      data.address);
-                  if (data.website)      set('website',      data.website);
-                  if (data.hours)        set('hours',        data.hours);
-                  if (data.location)     set('location',     data.location);
-                  if (data.neighborhood) set('neighborhood', data.neighborhood);
+                  setForm(f => ({
+                    ...f,
+                    ...(data.name         ? { name:         data.name }         : {}),
+                    ...(data.address      ? { address:      data.address }      : {}),
+                    ...(data.website      ? { website:      data.website }      : {}),
+                    ...(data.hours        ? { hours:        data.hours }        : {}),
+                    ...(data.location     ? { location:     data.location }     : {}),
+                    ...(data.neighborhood ? { neighborhood: data.neighborhood } : {}),
+                  }));
+                  if (data.name) checkDupes(data.name);
                 }} />
               </SearchErrorBoundary>
             )}
@@ -157,6 +180,23 @@ export default function PlaceForm({ initial = {}, onSave, onClose }) {
             )}
           </Section>
 
+          {/* ── Section: Vibe ── */}
+          <Section label="Vibe" glyph="✦">
+            <div className={styles.vibeRow}>
+              {VIBE_OPTIONS.map(v => (
+                <button
+                  key={v.id}
+                  type="button"
+                  className={`${styles.vibeBtn} ${form.vibe === v.id ? styles.vibeBtnOn : ''}`}
+                  onClick={() => setForm(f => ({ ...f, vibe: f.vibe === v.id ? '' : v.id }))}
+                >
+                  <span className={styles.vibeIcon}>{v.icon}</span>
+                  <span className={styles.vibeLabel}>{v.label}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+
           {/* ── Section: Categories ── */}
           <Section label="Categories" glyph="🔮">
             <div className={styles.checkGrid}>
@@ -229,6 +269,38 @@ export default function PlaceForm({ initial = {}, onSave, onClose }) {
           </Section>
 
         </div>
+
+        {/* ── Duplicate warning ── */}
+        {!dupeDismissed && dupes.length > 0 && (
+          <div className={styles.dupeWarn}>
+            <div className={styles.dupeHeader}>
+              <span className={styles.dupeIcon}>⚠️</span>
+              <span className={styles.dupeTitle}>
+                Possible duplicate{dupes.length > 1 ? 's' : ''} already in your list
+              </span>
+            </div>
+            {dupes.map(d => (
+              <div key={d.id} className={styles.dupeEntry}>
+                <span className={styles.dupeName}>{d.name}</span>
+                {d.neighborhood && <span className={styles.dupeHood}>{d.neighborhood}</span>}
+                <div className={styles.dupeActions}>
+                  <button type="button" className={styles.dupeBtn}
+                    onClick={async () => {
+                      if (!form.name.trim()) { setError('A name is required.'); return; }
+                      setSaving(true);
+                      try { await onUpdateExisting(d.id, form); } catch { setError('Something went wrong.'); setSaving(false); }
+                    }}>
+                    Update that place
+                  </button>
+                  <button type="button" className={`${styles.dupeBtn} ${styles.dupeBtnSecondary}`}
+                    onClick={() => setDupeDismissed(true)}>
+                    Still add as new
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* ── Footer ── */}
         {error && <p className={styles.error}>{error}</p>}

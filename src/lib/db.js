@@ -15,7 +15,7 @@ const wsCol = (wsId, col) => collection(db, 'workspaces', wsId, col);
 const wsDoc = (wsId, col, id) => doc(db, 'workspaces', wsId, col, id);
 
 // Fields that describe the place itself (shared globally across all workspaces)
-const GLOBAL_FIELDS = ['name', 'address', 'neighborhood', 'website', 'hours', 'location', 'categories'];
+const GLOBAL_FIELDS = ['name', 'address', 'neighborhood', 'website', 'hours', 'location', 'categories', 'vibe'];
 // Fields that represent a workspace's opinion of a place
 const VIEW_FIELDS   = ['status', 'notes', 'bestFor', 'recommendedBy', 'recommendationContext', 'visitHistory'];
 
@@ -119,8 +119,18 @@ function splitPlaceData(data) {
   return { global, view };
 }
 
+const VIBE_FROM_CAT = { dive: 'dice', cheap: 'dice', nice: 'sparkle', fancy: 'diamond' };
+
 function mergePlaceDoc(id, globalData, viewData) {
-  return { id, ...globalData, ...(viewData || {}) };
+  const merged = { id, ...globalData, ...(viewData || {}) };
+  if (!merged.vibe) {
+    const cats = merged.categories || [];
+    for (const [cat, vibe] of Object.entries(VIBE_FROM_CAT)) {
+      if (cats.includes(cat)) { merged.vibe = vibe; break; }
+    }
+  }
+  merged.categories = (merged.categories || []).filter(c => !Object.keys(VIBE_FROM_CAT).includes(c));
+  return merged;
 }
 
 // All global places merged with this workspace's views.
@@ -178,9 +188,11 @@ export async function updatePlace(wsId, id, data) {
   return Promise.all(updates);
 }
 
-// Removes this workspace's opinion; preserves the global place for others.
 export async function deletePlace(wsId, id) {
-  return deleteDoc(wsDoc(wsId, 'placeViews', id));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'places', id));
+  batch.delete(wsDoc(wsId, 'placeViews', id));
+  return batch.commit();
 }
 
 // One-time migration: re-detect neighborhood from coordinates for all global places.

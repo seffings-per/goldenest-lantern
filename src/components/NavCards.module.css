@@ -37,10 +37,11 @@
 }
 
 .fanCardActive {
-  opacity: 0.55;
+  opacity: 1;
   cursor: default;
-  border-color: rgba(201,168,76,0.6);
-  background: linear-gradient(160deg, rgba(201,168,76,0.08), rgba(3,18,54,0.97));
+  border-color: var(--gold);
+  background: linear-gradient(160deg, rgba(201,168,76,0.18), rgba(18,8,55,0.98));
+  box-shadow: 0 8px 28px rgba(0,0,0,0.5), 0 0 20px rgba(201,168,76,0.2);
   z-index: 5;
   transform: rotate(var(--rot)) translateY(-8px) !important;
 }
@@ -63,8 +64,8 @@
 }
 
 .fanCardLanternActive {
-  filter: drop-shadow(0 0 4px rgba(201,168,76,0.2));
-  opacity: 0.7;
+  filter: drop-shadow(0 0 10px rgba(201,168,76,0.6));
+  opacity: 1;
 }
 
 .fanCardIcon {

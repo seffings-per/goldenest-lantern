@@ -297,6 +297,31 @@
   font-style: italic;
 }
 
+/* ── Vibe picker ── */
+.vibeRow {
+  display: flex; gap: 0.6rem;
+}
+.vibeBtn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+  padding: 0.6rem 0.5rem;
+  background: transparent;
+  border: 1px solid rgba(201,168,76,0.2);
+  border-radius: var(--radius);
+  cursor: pointer; transition: all 0.15s;
+}
+.vibeBtn:hover { border-color: var(--gold); background: rgba(201,168,76,0.07); }
+.vibeBtnOn {
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.15);
+}
+.vibeIcon { font-size: 1.4rem; }
+.vibeLabel {
+  font-family: var(--font-heading); font-size: 0.62rem;
+  letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--text-dim);
+}
+.vibeBtnOn .vibeLabel { color: var(--gold); }
+
 /* ── Best-for pill grid ── */
 .pillGrid {
   display: flex;
@@ -333,6 +358,78 @@
   padding: 0 1.5rem;
   flex-shrink: 0;
 }
+
+/* ── Duplicate warning ── */
+.dupeWarn {
+  margin: 0 1.5rem 0.5rem;
+  padding: 0.75rem 1rem;
+  background: rgba(201,168,76,0.07);
+  border: 1px solid rgba(201,168,76,0.3);
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+.dupeHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.dupeIcon { font-size: 0.9rem; }
+.dupeTitle {
+  font-family: var(--font-heading);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.dupeEntry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+.dupeName {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-main);
+  flex: 1;
+  min-width: 0;
+}
+.dupeHood {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  font-style: italic;
+  white-space: nowrap;
+}
+.dupeActions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 0.3rem;
+}
+.dupeBtn {
+  font-family: var(--font-heading);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--gold);
+  background: rgba(201,168,76,0.15);
+  color: var(--gold-light);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.dupeBtn:hover { background: rgba(201,168,76,0.28); }
+.dupeBtnSecondary {
+  border-color: rgba(255,255,255,0.15);
+  background: transparent;
+  color: var(--text-dim);
+}
+.dupeBtnSecondary:hover { background: rgba(255,255,255,0.05); color: var(--text-muted); }
 
 .footer {
   display: flex;

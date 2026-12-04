@@ -1,0 +1,95 @@
+.wrap {
+  position: relative;
+  margin-bottom: 0.75rem;
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.river {
+  fill: rgba(42, 100, 157, 0.25);
+  stroke: rgba(42, 100, 157, 0.4);
+  stroke-width: 0.5;
+}
+
+.riverLabel {
+  font-family: var(--font-body);
+  font-size: 8px;
+  fill: rgba(42, 100, 157, 0.6);
+  text-anchor: middle;
+  font-style: italic;
+  pointer-events: none;
+}
+
+.hoodGroup {
+  cursor: pointer;
+}
+.hoodGroup:hover .hood {
+  fill: rgba(201, 168, 76, 0.22);
+  stroke: rgba(201, 168, 76, 0.7);
+}
+.hoodGroup:hover .hoodLabel {
+  fill: var(--gold);
+}
+
+.hood {
+  fill: rgba(255, 255, 255, 0.04);
+  stroke: rgba(201, 168, 76, 0.25);
+  stroke-width: 1;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+.hoodActive {
+  fill: rgba(201, 168, 76, 0.2);
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+
+.hoodLabel {
+  font-family: var(--font-heading);
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: rgba(255, 255, 255, 0.45);
+  text-anchor: middle;
+  pointer-events: none;
+  transition: fill 0.15s;
+}
+
+.hoodLabelActive {
+  fill: var(--gold);
+}
+
+.hoodCount {
+  font-family: var(--font-heading);
+  font-size: 6.5px;
+  fill: rgba(255, 255, 255, 0.3);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.hoodCountActive {
+  fill: rgba(201, 168, 76, 0.85);
+}
+
+.clearBtn {
+  display: block;
+  margin: 0 auto;
+  background: transparent;
+  border: 1px solid rgba(201, 168, 76, 0.25);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-family: var(--font-heading);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  padding: 0.25rem 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.clearBtn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}

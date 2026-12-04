@@ -37,7 +37,7 @@ export default function TripCard({ trip, onClick }) {
 
       {totalStops > 0 && (
         <p className={styles.stops}>
-          {trip.itinerary?.length} day{trip.itinerary?.length !== 1 ? 's' : ''} · {totalStops} stop{totalStops !== 1 ? 's' : ''}
+          {trip.itinerary?.length} day{trip.itinerary?.length !== 1 ? 's' : ''} · {totalStops} haunt{totalStops !== 1 ? 's' : ''}
         </p>
       )}
 

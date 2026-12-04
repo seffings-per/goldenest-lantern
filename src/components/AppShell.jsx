@@ -11,18 +11,53 @@ const NAV_ITEMS = [
   { path: '/trips',   label: 'Trips',        icon: '🌙',  title: 'The Journeys' },
 ];
 
+const ANNOUNCEMENTS = [
+  {
+    date: 'September 22, 2026',
+    items: [
+      'Spirit Board: always open now, no collapse button. Letters, numbers & Goodbye centered inside the text box.',
+      'Spirit Board: darker text and a much more visible Send Message button.',
+      'Spirit Board: sun ☀ and moon ☽ moved to opposite corners so they no longer cover the title.',
+      'Header: "The Goldenest Lantern" is now centered in the top bar. Page name and subtitle removed for a cleaner look.',
+      'The Haunts: page reordered — categories → rating filter → search bar → places list → neighborhood map.',
+      'The Haunts: neighborhood buttons now appear right below the search bar for quick filtering.',
+      'The Haunts: "Select via neighborhood map" button jumps you down to the SVG map.',
+      'The Haunts: "Back to Top" button at the very bottom of the page.',
+      'The Haunts: place count no longer says "in the lantern."',
+      'Trips: new "Know the Month" planning mode — save places and notes before you have exact dates. When dates are added, unscheduled places can be moved into specific days.',
+      'Trips: pencil icon on each day card to jump straight to editing that day.',
+      'Trip detail modal is now near-fullscreen.',
+      'Logistics & itinerary cards are now lavender.',
+      'Accommodation dates and travel times are now hidden behind toggles inside the accommodation card.',
+      'Vending Machine Art added as a place category.',
+      'Algiers neighborhood fixed on the map — it was appearing inside the river.',
+      'Add Place moved inline with the search bar. "Add it to the lantern?" prompt appears when a search returns no results.',
+      'Filters are now preserved when you open and close a place detail.',
+      'All italic text removed site-wide for easier reading.',
+      'Scrollbars are now wider and lavender-colored.',
+    ],
+  },
+];
+
+const LATEST_DATE = ANNOUNCEMENTS[0].date;
+
 export default function AppShell({ children }) {
   const { user, logout } = useAuth();
   const { workspaceInfo, workspaces, onJoin, onShowPicker } = useWorkspace();
   const location = useLocation();
-  const [showCode,    setShowCode]    = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
-  const [copied,      setCopied]      = useState(false);
-  const [copiedUrl,   setCopiedUrl]   = useState(false);
-  const [joiningCode, setJoiningCode] = useState('');
-  const [joinError,   setJoinError]   = useState('');
-  const [joining,     setJoining]     = useState(false);
+  const [showCode,      setShowCode]      = useState(false);
+  const [showProfile,   setShowProfile]   = useState(false);
+  const [copied,        setCopied]        = useState(false);
+  const [copiedUrl,     setCopiedUrl]     = useState(false);
+  const [joiningCode,   setJoiningCode]   = useState('');
+  const [joinError,     setJoinError]     = useState('');
+  const [joining,       setJoining]       = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [showWhatsNew,  setShowWhatsNew]  = useState(false);
+
+  const seenKey = 'gl_whatsNew_seen';
+  const hasUnread = (() => { try { return localStorage.getItem(seenKey) !== LATEST_DATE; } catch { return false; } })();
+  const markSeen = () => { try { localStorage.setItem(seenKey, LATEST_DATE); } catch {} };
 
   const APP_URL = 'https://goldenest-lantern.web.app';
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches
@@ -117,18 +152,20 @@ export default function AppShell({ children }) {
             <LanternIcon className={styles.brandLantern} />
             <div className={styles.brandText}>
               <span className={styles.brandTitle}>The Goldenest Lantern</span>
-              <span className={styles.brandSub}>New Orleans Oracle</span>
             </div>
           </div>
 
-          {currentPage && (
-            <div className={styles.pageTitle}>
-              <span className={styles.pageTitleIcon}>{currentPage.icon}</span>
-              <span>{currentPage.title}</span>
-            </div>
-          )}
 
           <div className={styles.userArea}>
+            {/* What's New link */}
+            <button
+              className={`${styles.whatsNewLink} ${hasUnread ? styles.whatsNewUnread : ''}`}
+              onClick={() => { setShowWhatsNew(true); markSeen(); }}
+            >
+              {hasUnread && <span className={styles.whatsNewDot} />}
+              What's New
+            </button>
+
             {/* Invite code / members badge */}
             {workspaceInfo && (
               <div className={styles.workspaceBadge} ref={codeRef}>
@@ -253,6 +290,30 @@ export default function AppShell({ children }) {
 
 
       <main className={styles.main}>{children}</main>
+
+      {/* ── What's New modal ── */}
+      {showWhatsNew && (
+        <div className={styles.wnOverlay} onClick={() => setShowWhatsNew(false)}>
+          <div className={styles.wnModal} onClick={e => e.stopPropagation()}>
+            <div className={styles.wnHeader}>
+              <span className={styles.wnTitle}>What's New</span>
+              <button className={styles.wnClose} onClick={() => setShowWhatsNew(false)}>✕</button>
+            </div>
+            <div className={styles.wnBody}>
+              {ANNOUNCEMENTS.map(ann => (
+                <div key={ann.date} className={styles.wnEntry}>
+                  <h3 className={styles.wnDate}>{ann.date}</h3>
+                  <ul className={styles.wnList}>
+                    {ann.items.map((item, i) => (
+                      <li key={i} className={styles.wnItem}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

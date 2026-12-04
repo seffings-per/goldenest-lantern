@@ -18,6 +18,7 @@ export const EMPTY_PLACE = {
 
   // ── Classification ─────────────────────────────────────────
   categories:   [],          // string[] — ids from CATEGORIES
+  vibe:         '',          // 'dice' | 'sparkle' | 'diamond' | ''
   bestFor:      [],          // string[] — from BEST_FOR list
   status:       'want_to_try', // string — from PLACE_STATUS values
 

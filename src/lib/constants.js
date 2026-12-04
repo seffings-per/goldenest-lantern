@@ -4,21 +4,24 @@ export const CATEGORIES = [
   { id: 'art',       label: 'Art & Culture',       icon: '🎨' },
   { id: 'bars',      label: 'Bars & Cocktails',     icon: '🍸' },
   { id: 'brunch',    label: 'Brunch',               icon: '🥂' },
-  { id: 'cheap',     label: 'Cheap Eats',           icon: '🎲' },
   { id: 'coffee',    label: 'Coffee & Bakeries',    icon: '☕' },
   { id: 'dinner',    label: 'Dinner',               icon: '🕯️' },
-  { id: 'dive',      label: 'Dive Bar',             icon: '🍺' },
   { id: 'drag',      label: 'Drag & Nightlife',     icon: '💫' },
   { id: 'dresscode', label: 'Dress Code',           icon: '👔' },
-  { id: 'fancy',     label: 'Fancy',                icon: '💎' },
   { id: 'hotel',     label: 'Hotel / Home Base',    icon: '🏩' },
   { id: 'latenight', label: 'Late Night Eats',      icon: '🌙' },
   { id: 'music',     label: 'Live Music',           icon: '🎶' },
   { id: 'lunch',     label: 'Lunch',                icon: '🥪' },
-  { id: 'nice',      label: 'Nice Vibes',           icon: '✨' },
   { id: 'outdoors',  label: 'Outdoors & Walking',   icon: '🌿' },
   { id: 'shopping',  label: 'Shopping',             icon: '🛍️' },
   { id: 'spiritual', label: 'Spiritual & Mystical', icon: '🔮' },
+  { id: 'vending',   label: 'Vending Machine Art',  icon: '🎰' },
+];
+
+export const VIBE_OPTIONS = [
+  { id: 'dice',     label: 'Dive / Casual', icon: '🎲' },
+  { id: 'sparkle',  label: 'Nice Vibes',    icon: '✨' },
+  { id: 'diamond',  label: 'Fancy',         icon: '💎' },
 ];
 
 export const BEST_FOR = [
@@ -27,9 +30,9 @@ export const BEST_FOR = [
 ];
 
 export const NEIGHBORHOODS = [
-  'Algiers', 'Bayou St. John', 'Bywater', 'CBD / Warehouse', 'French Quarter',
+  'Algiers', 'Bayou St. John', 'Bywater', 'Central Business District (CBD)', 'French Quarter',
   'Frenchmen Street', 'Garden District', 'Irish Channel', 'Marigny',
-  'Mid-City', 'Treme', 'Uptown', 'Other',
+  'Mid-City', 'Treme', '7th Ward', 'Uptown', 'Warehouse District', 'Other',
 ];
 
 // Infer NOLA neighborhood from coordinates (preferred) or address string (fallback).
@@ -53,8 +56,8 @@ export function detectNeighborhood(address, location) {
     ['Mid-City',        'Mid-City'],
     ['Tremé',           'Treme'],
     ['Treme',           'Treme'],
-    ['Warehouse',       'CBD / Warehouse'],
-    ['Central Business','CBD / Warehouse'],
+    ['Warehouse',       'Central Business District (CBD)'],
+    ['Central Business','Central Business District (CBD)'],
     ['Uptown',          'Uptown'],
     ['Algiers',         'Algiers'],
   ];
@@ -76,7 +79,7 @@ export const PLACE_STATUS = {
 // stars: 0 = wishlist (not a rating), 1–5 = visit rating
 export const STATUS_META = {
   want_to_try: { label: 'Want to Try', icon: '🔖', color: '#6B7FD4', stars: 0 },
-  never_again: { label: 'Never Again', icon: '✗',  color: '#9B2335', stars: 1 },
+  never_again: { label: 'Not For Me', icon: '✗',  color: '#9B2335', stars: 1 },
   meh:         { label: 'Meh',         icon: '〜',  color: '#8B7DA8', stars: 2 },
   liked:       { label: 'Liked',       icon: '♥',  color: '#E8A030', stars: 3 },
   loved:       { label: 'Loved',       icon: '★',  color: '#2A9D8F', stars: 4 },

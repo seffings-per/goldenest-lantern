@@ -1,9 +1,12 @@
-import { CATEGORIES, BEST_FOR, STATUS_META } from '../../lib/constants';
+import { useState } from 'react';
+import { CATEGORIES, BEST_FOR, STATUS_META, VIBE_OPTIONS } from '../../lib/constants';
 import styles from './PlaceDetail.module.css';
 
 export default function PlaceDetail({ place, onEdit, onDelete, onClose }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const status = STATUS_META[place.status] || { label: 'Unrated', icon: '◇', color: '#5a5270', stars: 0 };
   const cats = CATEGORIES.filter(c => (place.categories || []).includes(c.id));
+  const vibe = VIBE_OPTIONS.find(v => v.id === place.vibe);
 
   return (
     <div className={styles.overlay} onClick={e => e.target === e.currentTarget && onClose()}>
@@ -29,10 +32,15 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose }) {
         <div className={styles.body}>
 
           {/* Categories */}
-          {cats.length > 0 && (
+          {(vibe || cats.length > 0) && (
             <div className={styles.section}>
               <SectionLabel>Categories</SectionLabel>
               <div className={styles.catList}>
+                {vibe && (
+                  <span key="vibe" className={`${styles.catChip} ${styles.catChipVibe}`}>
+                    {vibe.icon} {vibe.label}
+                  </span>
+                )}
                 {cats.map(c => (
                   <span key={c.id} className={styles.catChip}>
                     {c.icon} {c.label}
@@ -127,19 +135,22 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose }) {
         </div>
 
         {/* Footer actions */}
-        <div className={styles.footer}>
-          <button
-            className="btn btn-danger"
-            onClick={() => {
-              if (confirm(`Remove "${place.name}" from your lantern?`)) onDelete();
-            }}
-          >
-            ✕ Remove
-          </button>
-          <button className="btn btn-gold" onClick={onEdit}>
-            ✦ Edit Place
-          </button>
-        </div>
+        {confirmDelete ? (
+          <div className={styles.confirmBar}>
+            <span className={styles.confirmText}>Remove "{place.name}"?</span>
+            <button className="btn btn-danger" onClick={onDelete}>Yes, remove</button>
+            <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>Cancel</button>
+          </div>
+        ) : (
+          <div className={styles.footer}>
+            <button className="btn btn-danger" onClick={() => setConfirmDelete(true)}>
+              ✕ Remove
+            </button>
+            <button className="btn btn-gold" onClick={onEdit}>
+              ✦ Edit Place
+            </button>
+          </div>
+        )}
 
       </div>
     </div>

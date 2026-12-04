@@ -1,7 +1,8 @@
 .wrap {
   position: relative;
-  margin-bottom: 0.85rem;
 }
+
+.manualWrap { position: relative; }
 
 .inputWrap { position: relative; }
 
@@ -16,18 +17,64 @@
 
 .input {
   padding-left: 2.1rem !important;
+  padding-right: 2rem !important;
+  width: 100%;
 }
 
-.filled {
+.clearBtnInline {
   position: absolute;
-  right: 0.75rem;
+  right: 0.5rem;
   top: 50%;
   transform: translateY(-50%);
-  font-family: var(--font-heading);
-  font-size: 0.65rem;
-  letter-spacing: 0.06em;
-  color: var(--teal-light);
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: 4px;
+  transition: color 0.15s;
 }
+.clearBtnInline:hover { color: var(--text-main); }
+
+/* Filled (picked) state */
+.filledWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.65rem;
+  background: rgba(201,168,76,0.08);
+  border: 1px solid rgba(201,168,76,0.3);
+  border-radius: var(--radius);
+  min-height: 38px;
+}
+
+.filledName {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-main);
+  flex: 1;
+}
+
+.filledHood {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.clearBtn {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+.clearBtn:hover { color: var(--text-main); }
 
 .list {
   position: absolute;

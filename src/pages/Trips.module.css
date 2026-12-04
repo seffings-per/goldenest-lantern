@@ -129,7 +129,7 @@
   backdrop-filter:blur(6px);
   z-index:100;
   display:flex; align-items:center; justify-content:center;
-  padding:1rem;
+  padding:0.5rem;
   animation:fadeIn 0.2s ease;
 }
 
@@ -138,7 +138,7 @@
   border:1px solid var(--card-border);
   border-radius:var(--radius-lg);
   box-shadow:0 0 60px rgba(201,168,76,0.12), 0 24px 64px rgba(0,0,0,0.7);
-  width:100%; max-width:580px; max-height:90vh;
+  width:100%; max-width:900px; max-height:96vh;
   display:flex; flex-direction:column;
   animation:slideUp 0.25s ease;
   overflow:hidden;
@@ -204,6 +204,19 @@
   display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;
 }
 
+.logDateRow {
+  display:flex; align-items:flex-end; gap:0.5rem;
+}
+.logDateField { display:flex; flex-direction:column; gap:0.25rem; flex:1; min-width:0; }
+.logDateField input { width:100%; min-width:0; box-sizing:border-box; }
+.logDateArrow {
+  font-size:0.85rem; color:var(--text-dim); padding-bottom:0.45rem; flex-shrink:0;
+}
+
+.logTimeRow {
+  display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;
+}
+
 .logField { display:flex; flex-direction:column; gap:0.25rem; }
 
 .logLabel {
@@ -216,16 +229,20 @@
   padding:0.4rem 0.6rem !important;
 }
 
-.logMinRow { display:flex; align-items:center; gap:0.4rem; }
-.logMinInput { flex:1; }
+.logMinRow { display:flex; align-items:center; gap:0.25rem; }
+.logMinInput { width:2.4rem !important; min-width:0; flex:0 0 auto; padding-left:0.3rem !important; padding-right:0.3rem !important; text-align:center; }
 .logMinLabel {
   font-family:var(--font-heading); font-size:0.7rem;
   color:var(--text-dim); white-space:nowrap;
 }
+.logMinLabelConverted {
+  color:var(--text-main);
+}
 
 .logAccEntry {
-  background:rgba(255,255,255,0.03);
-  border:1px solid rgba(201,168,76,0.15);
+  background:rgba(120,80,180,0.22);
+  border:1px solid rgba(160,120,220,0.3);
+  border-left:3px solid rgba(180,140,255,0.55);
   border-radius:var(--radius);
   padding:0.7rem 0.75rem;
   margin-bottom:0.5rem;
@@ -238,6 +255,23 @@
   font-family:var(--font-heading); font-size:0.62rem;
   letter-spacing:0.1em; text-transform:uppercase; color:var(--gold);
 }
+.logAccHeaderRight {
+  display:flex; align-items:center; gap:0.4rem;
+}
+.logAccToggles {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0.2rem;
+}
+
+.logAccToggle {
+  background:transparent; border:1px solid rgba(201,168,76,0.2);
+  color:var(--text-dim); cursor:pointer; font-size:0.62rem;
+  font-family:var(--font-heading); letter-spacing:0.06em;
+  padding:0.15rem 0.5rem; border-radius:4px; transition:all 0.15s;
+}
+.logAccToggle:hover { border-color:var(--gold); color:var(--gold); }
 .logAccRemove {
   background:transparent; border:none; color:var(--text-dim);
   cursor:pointer; font-size:0.75rem; padding:0.1rem 0.35rem;
@@ -268,6 +302,8 @@
 }
 
 @media (max-width:480px) {
+  .logDateRow { flex-direction:column; align-items:stretch; gap:0.4rem; }
+  .logDateArrow { display:none; }
   .logRow2 { grid-template-columns:1fr; }
 }
 
@@ -283,7 +319,13 @@
   flex:1; display:flex; flex-direction:column; gap:1.25rem;
 }
 
-.detailSection {}
+.detailSection {
+  background: #04183a;
+  border:1px solid rgba(255,255,255,0.1);
+  border-left:3px solid rgba(201,168,76,0.5);
+  border-radius:var(--radius);
+  padding:0.75rem 0.85rem;
+}
 .detailSectionLabel {
   font-family:var(--font-heading); font-size:0.65rem;
   letter-spacing:0.14em; text-transform:uppercase;
@@ -297,30 +339,71 @@
 
 /* Day itinerary */
 .detailDay {
-  background:rgba(255,255,255,0.03);
-  border:1px solid rgba(201,168,76,0.1);
+  background: #04183a;
+  border:1px solid rgba(255,255,255,0.1);
+  border-left:5px solid rgba(201,168,76,0.7);
   border-radius:var(--radius);
-  padding:0.75rem 0.9rem;
-  margin-bottom:0.5rem;
+  padding:1rem 1.1rem 0.9rem;
+  margin-bottom:1.1rem;
+}
+.detailDayTitleRow {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:0.75rem; padding-bottom:0.65rem;
+  border-bottom:1px solid rgba(201,168,76,0.2);
 }
 .detailDayTitle {
-  font-family:var(--font-heading); font-size:0.7rem;
+  font-family:var(--font-heading); font-size:1rem;
   letter-spacing:0.1em; text-transform:uppercase;
-  color:var(--gold); margin-bottom:0.5rem;
+  color:var(--gold); margin:0;
+  text-shadow: 0 0 12px rgba(201,168,76,0.25);
 }
+.dayEditBtn {
+  background: transparent;
+  border: 1px solid rgba(201,168,76,0.2);
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  transition: all 0.15s;
+  line-height: 1;
+}
+.dayEditBtn:hover { border-color: var(--gold); color: var(--gold); }
+
+.dayMapToggle {
+  background:transparent; border:1px solid rgba(201,168,76,0.25);
+  color:var(--text-dim); cursor:pointer; font-size:0.62rem;
+  font-family:var(--font-heading); letter-spacing:0.06em;
+  padding:0.15rem 0.55rem; border-radius:4px; transition:all 0.15s; flex-shrink:0;
+}
+.dayMapToggle:hover { border-color:var(--gold); color:var(--gold); }
 .detailSlot {
-  display:flex; align-items:flex-start; gap:0.5rem;
-  font-family:var(--font-body); font-size:0.88rem;
-  color:var(--text-muted); padding:0.2rem 0;
-  border-bottom:1px solid rgba(255,255,255,0.04);
+  display:flex; flex-direction:column; gap:0.15rem;
+  font-family:var(--font-body); font-size:1rem;
+  color:var(--text-muted); padding:0.45rem 0;
+  border-bottom:1px solid rgba(255,255,255,0.06);
 }
 .detailSlot:last-child { border-bottom:none; }
+.slotTopLine {
+  display:flex; align-items:center; gap:0.4rem;
+}
+.slotSubLine {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:0.5rem; padding-left:0.1rem;
+}
 .slotTime {
-  font-family:var(--font-heading); font-size:0.68rem;
+  font-family:var(--font-heading); font-size:0.65rem;
   color:var(--text-dim); letter-spacing:0.06em; flex-shrink:0;
 }
-.slotName { color:var(--text-main); }
-.slotNotes { font-style:italic; font-size:0.8rem; color:var(--text-dim); }
+.slotName { color:var(--text-main); font-size:1rem; }
+.slotNameLink {
+  background:none; border:none; padding:0; cursor:pointer;
+  color:var(--text-main); font-family:inherit; font-size:1rem;
+  text-decoration:underline; text-decoration-color:rgba(201,168,76,0.4);
+  text-underline-offset:2px; transition:color 0.15s;
+}
+.slotNameLink:hover { color:var(--gold); }
+.slotNotes { font-size:0.88rem; color:var(--text-dim); }
 .detailSlotSuggested { opacity:0.82; }
 .slotSuggestedMark {
   font-size:0.6rem; color:var(--gold); opacity:0.6;
@@ -499,11 +582,32 @@
   margin-bottom: 0.3rem; padding-bottom: 0.25rem;
   border-bottom: 1px solid rgba(255,255,255,0.06);
 }
-.detailSecIcon { font-size: 0.85rem; }
+.detailSecIcon { font-size: 1rem; }
 .detailSecLabel {
-  font-family: var(--font-heading); font-size: 0.66rem;
+  font-family: var(--font-heading); font-size: 0.78rem;
   letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted);
 }
+
+.dayNotesArea {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255,255,255,0.07);
+}
+.dayNotesInput {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  padding: 0.5rem 0.75rem;
+  resize: vertical;
+  min-height: 56px;
+  transition: border-color 0.2s;
+}
+.dayNotesInput::placeholder { color: var(--text-dim); }
+.dayNotesInput:focus { outline: none; border-color: rgba(201,168,76,0.4); }
 
 .slotPin { font-size: 0.82rem; flex-shrink: 0; }
 
@@ -511,7 +615,7 @@
   display: flex; flex-direction: column; gap: 0.05rem; flex: 1; min-width: 0;
 }
 .slotHood {
-  font-family: var(--font-body); font-size: 0.7rem;
+  font-family: var(--font-body); font-size: 0.68rem;
   color: var(--text-dim); font-style: italic;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -529,11 +633,20 @@
   flex: 1; padding: 0.35rem 0.5rem !important; font-size: 0.82rem !important;
 }
 
+.detailSlotName {
+  font-family:var(--font-heading); font-size:0.88rem;
+  color:var(--text-main); letter-spacing:0.03em;
+}
+.detailSlotNotes {
+  font-family:var(--font-body); font-size:0.8rem;
+  color:var(--text-dim); margin-top:0.25rem;
+}
+
 @media (max-width:600px) {
   .titleRow { flex-direction:column; align-items:flex-start; }
   .grid { grid-template-columns:1fr; }
-  .detailOverlay { padding:0; align-items:flex-end; }
-  .detail { max-height:94vh; border-radius:var(--radius-lg) var(--radius-lg) 0 0; }
+  .detailOverlay { padding:0; align-items:stretch; }
+  .detail { max-height:100vh; height:100vh; border-radius:0; }
   .detailFooter { flex-wrap:wrap; }
   .detailFooter > div { flex:1; justify-content:flex-end; }
 }

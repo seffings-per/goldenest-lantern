@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { getPlaces, addPlace, updatePlace, deletePlace } from '../lib/db';
 import { CATEGORIES, NEIGHBORHOODS, STATUS_META, RATED_STATUSES } from '../lib/constants';
@@ -12,6 +12,7 @@ import PlaceForm from '../components/places/PlaceForm';
 import PlaceDetail from '../components/places/PlaceDetail';
 import PlacesMap from '../components/places/PlacesMap';
 import LanternIcon from '../components/LanternIcon';
+import NeighborhoodMap from '../components/places/NeighborhoodMap';
 import styles from './Places.module.css';
 
 const ALL = 'all';
@@ -19,10 +20,13 @@ const ALL = 'all';
 export default function Places() {
   const { workspaceId } = useWorkspace();
   const location = useLocation();
+  const { placeId } = useParams();
+  const navigate = useNavigate();
   const [places, setPlaces]         = useState([]);
   const [loading, setLoading]       = useState(true);
   const [showForm, setShowForm]     = useState(false);
   const [editing, setEditing]       = useState(null);
+  const [newPlaceName, setNewPlaceName] = useState('');
   const [viewing, setViewing]       = useState(null);
   const [search, setSearch]         = useState('');
   const [filterStatus, setFilterStatus]           = useState(ALL);
@@ -46,18 +50,40 @@ export default function Places() {
 
   useEffect(() => { load(); }, [workspaceId]);
 
-  // Apply any filter/open state passed via navigation (e.g. from OracleBoard)
+  // Restore filter state when returning from a place detail, or apply state from navigation
   useEffect(() => {
+    const raw = sessionStorage.getItem('gl_placesState');
+    if (raw) {
+      sessionStorage.removeItem('gl_placesState');
+      const s = JSON.parse(raw);
+      if (s.filterStatus)              setFilterStatus(s.filterStatus);
+      if (s.filterCats?.length)        setFilterCats(s.filterCats);
+      if (s.filterNeighborhoods?.length) setFilterNeighborhoods(s.filterNeighborhoods);
+      if (s.search)                    setSearch(s.search);
+      if (s.viewMode)                  setViewMode(s.viewMode);
+      return;
+    }
     if (!location.state) return;
     if (location.state.filterStatus)       setFilterStatus(location.state.filterStatus);
     if (location.state.filterNeighborhood) setFilterNeighborhoods([location.state.filterNeighborhood]);
     window.scrollTo({ top: 0 });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Open a specific place once places are loaded (navigation from OracleBoard)
+  const openPlace = (place) => {
+    sessionStorage.setItem('gl_placesState', JSON.stringify({
+      filterStatus, filterCats, filterNeighborhoods, search, viewMode,
+    }));
+    setViewing(place);
+    navigate(`/places/${place.id}`);
+  };
+  const closePlace = () => { setViewing(null); navigate('/places'); };
+
+  // Restore from URL or navigation state once places are loaded
   useEffect(() => {
-    if (!location.state?.openPlaceId || places.length === 0) return;
-    const place = places.find(p => p.id === location.state.openPlaceId);
+    if (places.length === 0) return;
+    const targetId = placeId || location.state?.openPlaceId;
+    if (!targetId) return;
+    const place = places.find(p => p.id === targetId);
     if (place) setViewing(place);
   }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -70,13 +96,17 @@ export default function Places() {
   const handleUpdate = async (form) => {
     await updatePlace(workspaceId, editing.id, form);
     await load();
-    setViewing(null);
+    closePlace();
   };
 
   const handleDelete = async () => {
-    await deletePlace(workspaceId, viewing.id);
-    setViewing(null);
-    await load();
+    try {
+      await deletePlace(workspaceId, viewing.id);
+      closePlace();
+      await load();
+    } catch (e) {
+      alert('Could not remove place: ' + (e.message || e));
+    }
   };
 
   const handleLocationUpdate = async (placeId, loc) => {
@@ -133,7 +163,7 @@ export default function Places() {
     if (filterNeighborhoods.length > 0)
       list = list.filter(p => filterNeighborhoods.includes(p.neighborhood));
     if (search.trim()) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
       list = list.filter(p =>
         p.name?.toLowerCase().includes(q) ||
         p.neighborhood?.toLowerCase().includes(q) ||
@@ -158,6 +188,14 @@ export default function Places() {
     return c;
   }, [places]);
 
+  const hoodMapRef = useRef(null);
+
+  const hoodCounts = useMemo(() => {
+    const c = {};
+    places.forEach(p => { if (p.neighborhood) c[p.neighborhood] = (c[p.neighborhood] || 0) + 1; });
+    return c;
+  }, [places]);
+
   const activeFilterCount = [
     filterStatus !== ALL,
     filterCats.length > 0,
@@ -177,19 +215,32 @@ export default function Places() {
           <div>
             <h1 className={styles.pageTitle}>The Haunts</h1>
             <p className={styles.pageSub}>
-              {places.length} place{places.length !== 1 ? 's' : ''} in the lantern
+              {places.length} place{places.length !== 1 ? 's' : ''}
             </p>
           </div>
-          <div className={styles.headerActions}>
-<button className="btn btn-gold" onClick={() => { setEditing(null); setShowForm(true); }}>
-              ✦ Add Place
-            </button>
-          </div>
         </div>
+      </div>
 
-        {/* Status summary chips */}
+      {/* ── Category chips ── */}
+      <div className={styles.toolbar}>
+        <div className={styles.hoodChips}>
+          {CATEGORIES.map(c => (
+            <button
+              key={c.id}
+              className={`${styles.hoodChip} ${filterCats.includes(c.id) ? styles.hoodChipActive : ''}`}
+              onClick={() => setFilterCats(prev =>
+                prev.includes(c.id) ? prev.filter(x => x !== c.id) : [...prev, c.id]
+              )}
+            >
+              {c.icon} {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Status/rating filter chips ── */}
+      <div className={styles.toolbar}>
         <div className={styles.statusSummary}>
-          {/* Want to Try first */}
           {(['want_to_try', ...RATED_STATUSES]).map(key => {
             const meta = STATUS_META[key];
             return (
@@ -211,7 +262,7 @@ export default function Places() {
         </div>
       </div>
 
-      {/* ── Toolbar ── */}
+      {/* ── Search + Add Place ── */}
       <div className={styles.toolbar}>
         <div className={styles.searchRow}>
           <div className={styles.searchWrap}>
@@ -226,62 +277,20 @@ export default function Places() {
               <button className={styles.searchClear} onClick={() => setSearch('')}>✕</button>
             )}
           </div>
-
-          <div className={styles.viewToggle}>
-            <button
-              className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
-              onClick={() => setViewMode('list')}
-            >
-              ☰ List
-            </button>
-            <button
-              className={`${styles.viewBtn} ${viewMode === 'map' ? styles.viewBtnActive : ''}`}
-              onClick={() => setViewMode('map')}
-            >
-              🗺 Map
+          <button className="btn btn-gold" onClick={() => { setEditing(null); setNewPlaceName(''); setShowForm(true); }}>
+            ✦ Add Place
+          </button>
+        </div>
+        {search.trim() && filtered.length === 0 && (
+          <div className={styles.searchNoResults}>
+            <span>No results for "{search.trim()}" —</span>
+            <button className={styles.searchAddLink} onClick={() => { setEditing(null); setNewPlaceName(search.trim()); setShowForm(true); }}>
+              Add it to the lantern?
             </button>
           </div>
-        </div>
+        )}
 
-        {/* Neighborhood chips */}
-        <div className={styles.hoodChips}>
-          {NEIGHBORHOODS.map(n => (
-            <button
-              key={n}
-              className={`${styles.hoodChip} ${filterNeighborhoods.includes(n) ? styles.hoodChipActive : ''}`}
-              onClick={() => setFilterNeighborhoods(prev =>
-                prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n]
-              )}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-
-        {/* Category chips */}
-        <div className={styles.hoodChips}>
-          {CATEGORIES.map(c => (
-            <button
-              key={c.id}
-              className={`${styles.hoodChip} ${filterCats.includes(c.id) ? styles.hoodChipActive : ''}`}
-              onClick={() => setFilterCats(prev =>
-                prev.includes(c.id) ? prev.filter(x => x !== c.id) : [...prev, c.id]
-              )}
-            >
-              {c.icon} {c.label}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.filterRow}>
-          {activeFilterCount > 0 && (
-            <button className={styles.clearBtn} onClick={clearFilters}>
-              ✕ Clear {activeFilterCount > 1 ? `(${activeFilterCount})` : ''}
-            </button>
-          )}
-        </div>
-
-        {/* Near Me row */}
+        {/* Near Me + Neighborhoods row */}
         <div className={styles.nearMeRow}>
           <button
             className={`${styles.nearMeBtn} ${nearMeOn ? styles.nearMeBtnActive : ''}`}
@@ -300,6 +309,23 @@ export default function Places() {
               ))}
             </div>
           )}
+          {NEIGHBORHOODS.filter(n => n !== 'Other').map(n => (
+            <button
+              key={n}
+              className={`${styles.nearMeBtn} ${filterNeighborhoods.includes(n) ? styles.nearMeBtnActive : ''}`}
+              onClick={() => setFilterNeighborhoods(prev =>
+                prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n]
+              )}
+            >
+              {n}
+            </button>
+          ))}
+          <button
+            className={styles.hoodMapJump}
+            onClick={() => hoodMapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            🗺 Select via neighborhood map
+          </button>
         </div>
 
         {nearMeOn && (
@@ -322,9 +348,32 @@ export default function Places() {
             )}
           </div>
         )}
+
+        <div className={styles.filterRow}>
+          {activeFilterCount > 0 && (
+            <button className={styles.clearBtn} onClick={clearFilters}>
+              ✕ Clear {activeFilterCount > 1 ? `(${activeFilterCount})` : ''}
+            </button>
+          )}
+        </div>
+
+        <div className={styles.viewToggle}>
+          <button
+            className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
+            onClick={() => setViewMode('list')}
+          >
+            ☰ List
+          </button>
+          <button
+            className={`${styles.viewBtn} ${viewMode === 'map' ? styles.viewBtnActive : ''}`}
+            onClick={() => setViewMode('map')}
+          >
+            🗺 Map
+          </button>
+        </div>
       </div>
 
-      {/* ── Content ── */}
+      {/* ── Places list ── */}
       {loading ? (
         <div className={styles.loading}>
           <LanternIcon className={styles.loadingLantern} />
@@ -333,7 +382,7 @@ export default function Places() {
       ) : viewMode === 'map' ? (
         <PlacesMap
           places={filtered}
-          onPlaceClick={setViewing}
+          onPlaceClick={openPlace}
           onLocationUpdate={handleLocationUpdate}
         />
       ) : filtered.length === 0 ? (
@@ -356,18 +405,42 @@ export default function Places() {
         <div className={styles.grid}>
           {filtered.map((place, i) => (
             <div key={place.id} style={{ animationDelay: `${i * 40}ms` }} className={styles.cardWrap}>
-              <PlaceCard place={place} onClick={() => setViewing(place)} />
+              <PlaceCard place={place} onClick={() => openPlace(place)} />
             </div>
           ))}
         </div>
       )}
 
+      {/* ── Neighborhood map ── */}
+      <div className={styles.toolbar} ref={hoodMapRef}>
+        <NeighborhoodMap
+          selected={filterNeighborhoods}
+          onToggle={n => setFilterNeighborhoods(prev =>
+            prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n]
+          )}
+          placeCounts={hoodCounts}
+        />
+      </div>
+
+      <div className={styles.backToTop}>
+        <button className={styles.backToTopBtn} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          ↑ Back to Top
+        </button>
+      </div>
+
       {/* ── Modals ── */}
       {showForm && (
         <PlaceForm
-          initial={editing || {}}
+          initial={editing || (newPlaceName ? { name: newPlaceName } : {})}
+          existingPlaces={editing ? [] : places}
           onSave={editing ? handleUpdate : handleAdd}
-          onClose={() => { setShowForm(false); setEditing(null); }}
+          onUpdateExisting={async (id, data) => {
+            await updatePlace(workspaceId, id, data);
+            await load();
+            setShowForm(false);
+            setEditing(null);
+          }}
+          onClose={() => { setShowForm(false); setEditing(null); setNewPlaceName(''); }}
         />
       )}
 
@@ -376,7 +449,7 @@ export default function Places() {
           place={viewing}
           onEdit={() => { setEditing(viewing); setShowForm(true); }}
           onDelete={handleDelete}
-          onClose={() => setViewing(null)}
+          onClose={closePlace}
         />
       )}
 
