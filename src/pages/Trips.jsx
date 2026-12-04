@@ -346,7 +346,11 @@ export default function Trips() {
                 )}
                 {viewing.vibe && <p className={styles.detailVibe}>✦ {viewing.vibe}</p>}
               </div>
-              <button className={styles.closeBtn} onClick={closeTrip}>✕</button>
+              <div className={styles.headerActions}>
+                <button type="button" className={styles.editTripBtn}
+                  onClick={() => openEdit(viewing)}>✎ Edit Trip</button>
+                <button className={styles.closeBtn} onClick={closeTrip}>✕</button>
+              </div>
             </div>
 
             <div className={styles.detailBody}>
@@ -543,6 +547,18 @@ export default function Trips() {
                 </div>
               )}
 
+              {/* Itinerary empty state — clear entry point to add activities */}
+              {viewing.status !== 'completed' && !viewing.itinerary?.some(d => d.slots?.length > 0) && (
+                <div className={`${styles.detailSection} ${styles.planCta}`}>
+                  <p className={styles.detailSectionLabel}>Itinerary</p>
+                  <p className={styles.planCtaText}>No activities yet. Add places to each day, or let the lantern suggest some.</p>
+                  <button type="button" className="btn btn-gold" style={{ width:'100%' }}
+                    onClick={() => openEdit(viewing, 0)}>
+                    ✦ Plan Activities
+                  </button>
+                </div>
+              )}
+
               {/* Itinerary */}
               {viewing.itinerary?.some(d => d.slots?.length > 0) && (() => {
                 const daysWithSlots = viewing.itinerary
@@ -552,7 +568,15 @@ export default function Trips() {
                 const lastIdx  = daysWithSlots[daysWithSlots.length - 1]?.i;
                 return (
                   <div className={styles.detailSection}>
-                    <p className={styles.detailSectionLabel}>Itinerary</p>
+                    <div className={styles.itinHeaderRow}>
+                      <p className={styles.detailSectionLabel}>Itinerary</p>
+                      {viewing.status !== 'completed' && (
+                        <button type="button" className={styles.editTripBtn}
+                          onClick={() => openEdit(viewing, firstIdx)}>
+                          + Add Activities
+                        </button>
+                      )}
+                    </div>
                     {viewing.itinerary.map((day, dayIdx) => {
                       if (!day.slots?.length) return null;
                       const isFirst = dayIdx === firstIdx;
