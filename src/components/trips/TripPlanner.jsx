@@ -40,6 +40,13 @@ const fmtTime = (t) => {
   return `${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
 };
 
+// Grow a textarea to show all of its text (one line when empty).
+function fitToText(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; // include border
+}
+
 export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPlace }) {
   const days = useMemo(() => buildDays(trip), [trip]);
   const [adding,   setAdding]   = useState(null);   // { dayIdx, section }
@@ -279,6 +286,8 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
 
               {(!readOnly || day.notes) && (
                 <textarea className={styles.notes} rows={1}
+                  ref={fitToText}
+                  onInput={e => fitToText(e.target)}
                   readOnly={readOnly}
                   placeholder="Notes for this day…"
                   defaultValue={day.notes || ''}
