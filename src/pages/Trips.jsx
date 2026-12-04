@@ -15,7 +15,7 @@ const SECTIONS = [
 import TripCard from '../components/trips/TripCard';
 import TripForm from '../components/trips/TripForm';
 import TripCalendar from '../components/trips/TripCalendar';
-import DayMap from '../components/trips/DayMap';
+import TripPlanner from '../components/trips/TripPlanner';
 import styles from './Trips.module.css';
 
 function LogCoverageStatus({ accommodations, startDate, endDate }) {
@@ -56,7 +56,6 @@ export default function Trips() {
   const [logisticsDirty, setLogisticsDirty] = useState(false);
   const [expandedSlot, setExpandedSlot]     = useState(null);
   const [expandedAccs, setExpandedAccs]         = useState(new Set());
-  const [expandedDayMaps, setExpandedDayMaps]   = useState(new Set());
   const [travelTimesOpen, setTravelTimesOpen]   = useState(false);
   const [viewMode,     setViewMode]         = useState('list');
 
@@ -129,6 +128,17 @@ export default function Trips() {
     setTrips(ts => ts.map(t => t.id === viewing.id ? { ...t, ...data } : t));
     setLogisticsEdit(l => ({ ...l, accommodations }));
     setLogisticsDirty(false);
+  };
+
+  const handleItineraryChange = async (newItinerary) => {
+    setViewing(v => ({ ...v, itinerary: newItinerary }));
+    setTrips(ts => ts.map(t => t.id === viewing.id ? { ...t, itinerary: newItinerary } : t));
+    try {
+      await updateTrip(workspaceId, viewing.id, { itinerary: newItinerary });
+    } catch (err) {
+      console.error('Failed to save itinerary', err);
+      alert('Could not save that change — please try again.');
+    }
   };
 
   const handleSlotChangePlace = async (dayIdx, origIdx, placeId) => {
@@ -547,144 +557,17 @@ export default function Trips() {
                 </div>
               )}
 
-              {/* Itinerary empty state — clear entry point to add activities */}
-              {viewing.status !== 'completed' && !viewing.itinerary?.some(d => d.slots?.length > 0) && (
-                <div className={`${styles.detailSection} ${styles.planCta}`}>
-                  <p className={styles.detailSectionLabel}>Itinerary</p>
-                  <p className={styles.planCtaText}>No activities yet. Add places to each day, or let the lantern suggest some.</p>
-                  <button type="button" className="btn btn-gold" style={{ width:'100%' }}
-                    onClick={() => openEdit(viewing, 0)}>
-                    ✦ Plan Activities
-                  </button>
-                </div>
-              )}
-
-              {/* Itinerary */}
-              {viewing.itinerary?.some(d => d.slots?.length > 0) && (() => {
-                const daysWithSlots = viewing.itinerary
-                  .map((d, i) => ({ d, i }))
-                  .filter(({ d }) => d.slots?.length > 0);
-                const firstIdx = daysWithSlots[0]?.i;
-                const lastIdx  = daysWithSlots[daysWithSlots.length - 1]?.i;
-                return (
-                  <div className={styles.detailSection}>
-                    <div className={styles.itinHeaderRow}>
-                      <p className={styles.detailSectionLabel}>Itinerary</p>
-                      {viewing.status !== 'completed' && (
-                        <button type="button" className={styles.editTripBtn}
-                          onClick={() => openEdit(viewing, firstIdx)}>
-                          + Add Activities
-                        </button>
-                      )}
-                    </div>
-                    {viewing.itinerary.map((day, dayIdx) => {
-                      if (!day.slots?.length) return null;
-                      const isFirst = dayIdx === firstIdx;
-                      const isLast  = dayIdx === lastIdx;
-                      const slotsWithIdx = day.slots.map((slot, origIdx) => ({ slot, origIdx }));
-                      return (
-                        <div key={day.date} className={styles.detailDay}>
-                          <div className={styles.detailDayTitleRow}>
-                            <p className={styles.detailDayTitle}>
-                              Day {day.day} · {fmtDate(day.date)}
-                            </p>
-                            <div style={{display:'flex',gap:'0.4rem',alignItems:'center'}}>
-                              {day.slots?.some(s => s.placeId && places.find(p => p.id === s.placeId)?.location?.lat) && (
-                                <button type="button" className={styles.dayMapToggle}
-                                  onClick={() => setExpandedDayMaps(prev => {
-                                    const next = new Set(prev);
-                                    next.has(dayIdx) ? next.delete(dayIdx) : next.add(dayIdx);
-                                    return next;
-                                  })}>
-                                  {expandedDayMaps.has(dayIdx) ? '▲ Map' : '🗺 Map'}
-                                </button>
-                              )}
-                              <button type="button" className={styles.dayEditBtn}
-                                title="Edit this day"
-                                onClick={() => openEdit(viewing, dayIdx)}>✎</button>
-                            </div>
-                          </div>
-                          {isFirst && (viewing.arrivalTime || viewing.travelTimeFromAirport) && (
-                            <div className={styles.travelNote}>
-                              ✈️ Arriving{viewing.arrivalTime ? ` ${fmtTime(viewing.arrivalTime)}` : ''}
-                              {viewing.travelTimeFromAirport > 0 && (() => {
-                                const t = Number(viewing.travelTimeFromAirport);
-                                const h = Math.floor(t / 60); const m = t % 60;
-                                return ` · ${h > 0 ? `${h}h ` : ''}${m > 0 ? `${m}m` : h > 0 ? '' : ''}`.trimEnd() + ' from airport';
-                              })()}
-                            </div>
-                          )}
-                          {SECTIONS.map(sec => {
-                            const secSlots = slotsWithIdx
-                              .filter(({ slot }) => slotSection(slot) === sec.id)
-                              .sort((a, b) => parseTime(a.slot.time) - parseTime(b.slot.time));
-                            if (!secSlots.length) return null;
-                            return (
-                              <div key={sec.id} className={styles.detailSecBlock}>
-                                <div className={styles.detailSecHeader}>
-                                  <span className={styles.detailSecIcon}>{sec.icon}</span>
-                                  <span className={styles.detailSecLabel}>{sec.label}</span>
-                                </div>
-                                {secSlots.map(({ slot, origIdx }) => (
-                                  <div key={origIdx} className={styles.detailSlot}>
-                                    <div className={styles.slotTopLine}>
-                                      {slot.reserved && <span className={styles.slotPin}>📌</span>}
-                                      {slot.placeId ? (
-                                        <button type="button" className={styles.slotNameLink}
-                                          onClick={() => navigate(`/places/${slot.placeId}`)}>
-                                          {placeName(slot)}
-                                        </button>
-                                      ) : (
-                                        <span className={styles.slotName}>{placeName(slot) || '—'}</span>
-                                      )}
-                                    </div>
-                                    {(placeNeighborhood(slot) || slot.time) && (
-                                      <div className={styles.slotSubLine}>
-                                        <span className={styles.slotHood}>{placeNeighborhood(slot)}</span>
-                                        {slot.time && <span className={styles.slotTime}>{slot.time}</span>}
-                                      </div>
-                                    )}
-                                    {slot.notes && <span className={styles.slotNotes}>{slot.notes}</span>}
-                                  </div>
-                                ))}
-                              </div>
-                            );
-                          })}
-                          {expandedDayMaps.has(dayIdx) && (
-                            <DayMap slots={day.slots || []} allPlaces={places} />
-                          )}
-                          <div className={styles.dayNotesArea}>
-                            <textarea
-                              className={styles.dayNotesInput}
-                              placeholder="Notes for this day…"
-                              defaultValue={day.notes || ''}
-                              onBlur={async e => {
-                                const val = e.target.value;
-                                if (val === (day.notes || '')) return;
-                                const newItinerary = viewing.itinerary.map((d, i) =>
-                                  i === dayIdx ? { ...d, notes: val } : d
-                                );
-                                setViewing(v => ({ ...v, itinerary: newItinerary }));
-                                await updateTrip(workspaceId, viewing.id, { itinerary: newItinerary });
-                              }}
-                            />
-                          </div>
-                          {isLast && (viewing.departureTime || viewing.travelTimeToAirport) && (
-                            <div className={styles.travelNote}>
-                              ✈️ Departing{viewing.departureTime ? ` ${fmtTime(viewing.departureTime)}` : ''}
-                              {viewing.travelTimeToAirport > 0 && (() => {
-                                const t = Number(viewing.travelTimeToAirport);
-                                const h = Math.floor(t / 60); const m = t % 60;
-                                return ` · ${h > 0 ? `${h}h ` : ''}${m > 0 ? `${m}m` : h > 0 ? '' : ''}`.trimEnd() + ' to airport';
-                              })()}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
+              {/* Itinerary — day-square planner */}
+              <div className={styles.detailSection}>
+                <p className={styles.detailSectionLabel}>Itinerary</p>
+                <TripPlanner
+                  trip={viewing}
+                  places={places}
+                  readOnly={viewing.status === 'completed'}
+                  onOpenPlace={id => navigate(`/places/${id}`)}
+                  onChange={handleItineraryChange}
+                />
+              </div>
 
               {/* Past log */}
               {viewing.log?.length > 0 && (

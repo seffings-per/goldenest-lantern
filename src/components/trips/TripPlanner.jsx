@@ -1,0 +1,293 @@
+import { useState, useMemo } from 'react';
+import { slotSection, parseTime, generateItinerary } from '../../lib/itinerary';
+import DayMap from './DayMap';
+import styles from './TripPlanner.module.css';
+
+const SECTIONS = [
+  { id: 'morning',   label: 'Morning',   icon: '☀️' },
+  { id: 'afternoon', label: 'Afternoon', icon: '🌤' },
+  { id: 'evening',   label: 'Evening',   icon: '🌙' },
+];
+
+const STATUS_RANK = { must_go: 10, want_to_try: 9, loved: 8, tried_liked: 5, meh: 1 };
+
+// Build one day object per date in the trip range, keeping any existing day data.
+function buildDays(trip) {
+  const existing = trip.itinerary || [];
+  if (!trip.startDate || !trip.endDate) return existing;
+  const start = new Date(trip.startDate + 'T12:00:00');
+  const end   = new Date(trip.endDate + 'T12:00:00');
+  if (end < start) return existing;
+  const days = [];
+  const cur = new Date(start);
+  let n = 1;
+  while (cur <= end) {
+    const iso = cur.toISOString().split('T')[0];
+    const found = existing.find(d => d.date === iso);
+    days.push(found ? { ...found, day: n, slots: found.slots || [] } : { day: n, date: iso, slots: [] });
+    cur.setDate(cur.getDate() + 1);
+    n++;
+  }
+  return days;
+}
+
+const fmtDay = (d) => new Date(d + 'T12:00:00')
+  .toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+const fmtTime = (t) => {
+  if (!t) return '';
+  const [h, mi] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+};
+
+export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPlace }) {
+  const days = useMemo(() => buildDays(trip), [trip]);
+  const [adding,   setAdding]   = useState(null);   // { dayIdx, section }
+  const [query,    setQuery]    = useState('');
+  const [selected, setSelected] = useState(null);   // { dayIdx, origIdx }
+  const [maps,     setMaps]     = useState(new Set());
+  const [busy,     setBusy]     = useState(false);
+
+  const placeById = useMemo(() => Object.fromEntries(places.map(p => [p.id, p])), [places]);
+  const nameOf = (s) => (s.placeId && s.placeId !== '__custom__' ? placeById[s.placeId]?.name : null) || s.placeName || '—';
+  const hoodOf = (s) => (s.placeId && s.placeId !== '__custom__' ? placeById[s.placeId]?.neighborhood : '') || '';
+
+  const save = (newDays) => onChange(newDays);
+
+  const usedIds = new Set(days.flatMap(d => d.slots.map(s => s.placeId)).filter(Boolean));
+
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return places
+      .filter(p => p.status !== 'never_again')
+      .filter(p => !q || p.name?.toLowerCase().includes(q) || p.neighborhood?.toLowerCase().includes(q))
+      .sort((a, b) => (usedIds.has(a.id) - usedIds.has(b.id)) || ((STATUS_RANK[b.status] || 0) - (STATUS_RANK[a.status] || 0)))
+      .slice(0, 8);
+  }, [places, query]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openAdd = (dayIdx, section) => {
+    setSelected(null);
+    setQuery('');
+    setAdding(a => (a && a.dayIdx === dayIdx && a.section === section) ? null : { dayIdx, section });
+  };
+
+  const addSlot = (slot) => {
+    const { dayIdx, section } = adding;
+    const newDays = days.map((d, i) => i === dayIdx
+      ? { ...d, slots: [...d.slots, { notes: '', time: '', reserved: false, ...slot, section, suggested: false }] }
+      : d);
+    setAdding(null);
+    setQuery('');
+    save(newDays);
+  };
+
+  const removeSlot = (dayIdx, origIdx) => {
+    setSelected(null);
+    save(days.map((d, i) => i === dayIdx ? { ...d, slots: d.slots.filter((_, si) => si !== origIdx) } : d));
+  };
+
+  const moveSlot = (dayIdx, origIdx, value) => {
+    const [toDay, toSection] = value.split('|');
+    const to = Number(toDay);
+    const slot = { ...days[dayIdx].slots[origIdx], section: toSection, time: '', suggested: false };
+    setSelected(null);
+    save(days.map((d, i) => {
+      let slots = d.slots;
+      if (i === dayIdx) slots = slots.filter((_, si) => si !== origIdx);
+      if (i === to)     slots = [...slots, slot];
+      return slots === d.slots ? d : { ...d, slots };
+    }));
+  };
+
+  const keepSlot = (dayIdx, origIdx) => {
+    setSelected(null);
+    save(days.map((d, i) => i === dayIdx
+      ? { ...d, slots: d.slots.map((s, si) => si === origIdx ? { ...s, suggested: false } : s) }
+      : d));
+  };
+
+  const saveNotes = (dayIdx, val) => {
+    if (val === (days[dayIdx].notes || '')) return;
+    save(days.map((d, i) => i === dayIdx ? { ...d, notes: val } : d));
+  };
+
+  const fillEmpty = async () => {
+    setBusy(true);
+    try { await save(generateItinerary(places, { ...trip, itinerary: days })); }
+    finally { setBusy(false); }
+  };
+
+  if (!days.length) {
+    return (
+      <div className={styles.noDates}>
+        Add trip dates (✎ Edit Trip) to get a day-by-day planner.
+      </div>
+    );
+  }
+
+  const hasSuggested = days.some(d => d.slots.some(s => s.suggested));
+
+  return (
+    <div className={styles.planner}>
+      {!readOnly && (
+        <div className={styles.toolbar}>
+          <span className={styles.hint}>Tap + to add · tap an activity to move or remove it</span>
+          <button type="button" className={styles.fillBtn} onClick={fillEmpty} disabled={busy}>
+            {busy ? '…' : hasSuggested ? '✨ Refresh suggestions' : '✨ Fill empty spots'}
+          </button>
+        </div>
+      )}
+
+      <div className={styles.grid}>
+        {days.map((day, dayIdx) => {
+          const withIdx = day.slots.map((slot, origIdx) => ({ slot, origIdx }));
+          const isFirst = dayIdx === 0;
+          const isLast  = dayIdx === days.length - 1;
+          const hasPins = day.slots.some(s => placeById[s.placeId]?.location?.lat);
+          return (
+            <div key={day.date} className={styles.day}>
+              <div className={styles.dayHead}>
+                <span className={styles.dayNum}>Day {day.day}</span>
+                <span className={styles.dayDate}>{fmtDay(day.date)}</span>
+                {hasPins && (
+                  <button type="button" className={styles.mapBtn}
+                    onClick={() => setMaps(prev => {
+                      const next = new Set(prev);
+                      next.has(dayIdx) ? next.delete(dayIdx) : next.add(dayIdx);
+                      return next;
+                    })}>
+                    {maps.has(dayIdx) ? '▲ Map' : '🗺 Map'}
+                  </button>
+                )}
+              </div>
+
+              {isFirst && trip.arrivalTime && (
+                <div className={styles.travel}>✈️ Arrive {fmtTime(trip.arrivalTime)}</div>
+              )}
+
+              {SECTIONS.map(sec => {
+                const items = withIdx
+                  .filter(({ slot }) => slotSection(slot) === sec.id)
+                  .sort((a, b) => parseTime(a.slot.time) - parseTime(b.slot.time));
+                const isAdding = adding && adding.dayIdx === dayIdx && adding.section === sec.id;
+                return (
+                  <div key={sec.id} className={`${styles.band} ${styles[sec.id]}`}>
+                    <div className={styles.bandHead}>
+                      <span className={styles.bandLabel}>{sec.icon} {sec.label}</span>
+                      {!readOnly && (
+                        <button type="button" className={styles.addBtn}
+                          aria-label={`Add to ${sec.label}`}
+                          onClick={() => openAdd(dayIdx, sec.id)}>
+                          {isAdding ? '✕' : '+'}
+                        </button>
+                      )}
+                    </div>
+
+                    {items.length === 0 && !isAdding && (
+                      readOnly ? null : (
+                        <button type="button" className={styles.emptyBand}
+                          onClick={() => openAdd(dayIdx, sec.id)}>
+                          Nothing planned
+                        </button>
+                      )
+                    )}
+
+                    {items.map(({ slot, origIdx }) => {
+                      const isSel = selected && selected.dayIdx === dayIdx && selected.origIdx === origIdx;
+                      return (
+                        <div key={origIdx}>
+                          <button type="button"
+                            className={`${styles.item} ${slot.suggested ? styles.itemSuggested : ''} ${isSel ? styles.itemSel : ''}`}
+                            onClick={() => readOnly
+                              ? (slot.placeId && slot.placeId !== '__custom__' && onOpenPlace(slot.placeId))
+                              : setSelected(isSel ? null : { dayIdx, origIdx })}>
+                            <span className={styles.itemName}>
+                              {slot.reserved && '📌 '}{nameOf(slot)}
+                            </span>
+                            {(hoodOf(slot) || slot.time || slot.suggested) && (
+                              <span className={styles.itemSub}>
+                                {[slot.time, hoodOf(slot)].filter(Boolean).join(' · ')}
+                                {slot.suggested && <span className={styles.sugTag}>✨ suggested</span>}
+                              </span>
+                            )}
+                          </button>
+                          {isSel && (
+                            <div className={styles.itemActions}>
+                              {slot.placeId && slot.placeId !== '__custom__' && (
+                                <button type="button" className={styles.actBtn}
+                                  onClick={() => onOpenPlace(slot.placeId)}>View</button>
+                              )}
+                              {slot.suggested && (
+                                <button type="button" className={styles.actBtn}
+                                  onClick={() => keepSlot(dayIdx, origIdx)}>✓ Keep</button>
+                              )}
+                              <select className={styles.moveSelect} value=""
+                                onChange={e => e.target.value && moveSlot(dayIdx, origIdx, e.target.value)}>
+                                <option value="">Move to…</option>
+                                {days.map((d, di) => SECTIONS.map(s => (
+                                  (di === dayIdx && s.id === sec.id) ? null : (
+                                    <option key={`${di}|${s.id}`} value={`${di}|${s.id}`}>
+                                      Day {d.day} · {s.label}
+                                    </option>
+                                  )
+                                )))}
+                              </select>
+                              <button type="button" className={`${styles.actBtn} ${styles.actRemove}`}
+                                onClick={() => removeSlot(dayIdx, origIdx)}>Remove</button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {isAdding && (
+                      <div className={styles.picker}>
+                        <input className={`form-input ${styles.pickerInput}`} autoFocus
+                          placeholder="Search your places, or type anything…"
+                          value={query} onChange={e => setQuery(e.target.value)} />
+                        <div className={styles.pickerList}>
+                          {query.trim() && (
+                            <button type="button" className={styles.pickerCustom}
+                              onClick={() => addSlot({ placeId: '__custom__', placeName: query.trim() })}>
+                              + Add “{query.trim()}”
+                            </button>
+                          )}
+                          {matches.map(p => (
+                            <button type="button" key={p.id} className={styles.pickerItem}
+                              onClick={() => addSlot({ placeId: p.id, placeName: p.name })}>
+                              <span>{p.name}</span>
+                              <span className={styles.pickerHood}>
+                                {usedIds.has(p.id) ? 'already planned · ' : ''}{p.neighborhood}
+                              </span>
+                            </button>
+                          ))}
+                          {!matches.length && !query.trim() && (
+                            <p className={styles.pickerEmpty}>No saved places yet — type a name to add one.</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {isLast && trip.departureTime && (
+                <div className={styles.travel}>✈️ Depart {fmtTime(trip.departureTime)}</div>
+              )}
+
+              {maps.has(dayIdx) && <DayMap slots={day.slots} allPlaces={places} />}
+
+              {(!readOnly || day.notes) && (
+                <textarea className={styles.notes} rows={1}
+                  readOnly={readOnly}
+                  placeholder="Notes for this day…"
+                  defaultValue={day.notes || ''}
+                  onBlur={e => !readOnly && saveNotes(dayIdx, e.target.value)} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
