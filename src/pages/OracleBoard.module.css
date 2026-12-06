@@ -1064,14 +1064,16 @@
 
 .sbTopLeft {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.1rem;
 }
 
 .sbTopRight {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.1rem;
 }
 
 .sbYesNo {

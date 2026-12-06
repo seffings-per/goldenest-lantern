@@ -351,8 +351,8 @@ function Planchette({ user }) {
             <span className={styles.sbSun}>☀</span>
           </div>
           <div className={styles.sbTopRight}>
-            <span className={styles.sbMoon}>☽</span>
             <span className={styles.sbYesNo}>NO</span>
+            <span className={styles.sbMoon}>☽</span>
           </div>
         </div>
         <div className={styles.sbBottom}>
