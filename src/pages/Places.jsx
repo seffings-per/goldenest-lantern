@@ -35,6 +35,12 @@ export default function Places() {
   const [filterNeighborhoods, setFilterNeighborhoods] = useState([]);
   const [openFilter, setOpenFilter] = useState(null); // 'essence' | 'ratings' | 'hoods'
   const [viewMode, setViewMode]     = useState('list');
+  // The full list starts folded; remembered for this visit so coming back from a place keeps it open
+  const [listOpen, setListOpen] = useState(() => sessionStorage.getItem('gl_hauntsListOpen') === '1');
+  const toggleList = () => setListOpen(o => {
+    sessionStorage.setItem('gl_hauntsListOpen', o ? '0' : '1');
+    return !o;
+  });
 
   const [nearMeOn,       setNearMeOn]       = useState(false);
   const [nearMeCenter,   setNearMeCenter]   = useState(null);
@@ -435,13 +441,25 @@ export default function Places() {
           )}
         </div>
       ) : (
-        <div className={styles.grid}>
-          {filtered.map((place, i) => (
-            <div key={place.id} style={{ animationDelay: `${i * 40}ms` }} className={styles.cardWrap}>
-              <PlaceCard place={place} onClick={() => openPlace(place)} />
+        <>
+          {/* Searching or filtering always shows the results */}
+          {activeFilterCount === 0 && (
+            <button type="button" className={styles.listToggle}
+              aria-expanded={listOpen} onClick={toggleList}>
+              📜 All places
+              <span className={styles.listCaret}>{listOpen ? '▴' : '▾'}</span>
+            </button>
+          )}
+          {(listOpen || activeFilterCount > 0) && (
+            <div className={styles.grid}>
+              {filtered.map((place, i) => (
+                <div key={place.id} style={{ animationDelay: `${i * 40}ms` }} className={styles.cardWrap}>
+                  <PlaceCard place={place} onClick={() => openPlace(place)} />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
 
       {/* ── Neighborhood map ── */}

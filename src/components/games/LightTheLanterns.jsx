@@ -153,7 +153,7 @@ export default function LightTheLanterns() {
                 <p className={styles.veilSub}>{s.score > (s.prevBest || 0) ? '✦ A new best!' : `Best: ${best}`}</p>
               </>
             ) : (
-              <p className={styles.veilText}>Keep Bourbon Street lit for {ROUND} seconds.</p>
+              <p className={styles.veilText}>Keep the street lit for {ROUND} seconds.</p>
             )}
             <button type="button" className={styles.playBtn} onClick={start}>
               {phase === 'over' ? 'Play again' : 'Play'}
