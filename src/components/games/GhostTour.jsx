@@ -130,7 +130,7 @@ export default function GhostTour() {
           <span>Best <b>{best}</b></span>
         </div>
       </div>
-      <p className={styles.how}>Tap the ghosts before they slip away. Leave the black cats be.</p>
+      <p className={styles.how}>Spook the ghosts, not the cats!</p>
 
       <div className={`${styles.stage} ${styles.facade}`}>
         {[0, 1, 2].map(windowEl)}

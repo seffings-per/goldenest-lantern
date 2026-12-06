@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { getPlaces, addPlace, updatePlace, deletePlace } from '../lib/db';
@@ -12,7 +12,6 @@ import PlaceForm from '../components/places/PlaceForm';
 import PlaceDetail from '../components/places/PlaceDetail';
 import PlacesMap from '../components/places/PlacesMap';
 import LanternIcon from '../components/LanternIcon';
-import NeighborhoodMap from '../components/places/NeighborhoodMap';
 import GhostTour from '../components/games/GhostTour';
 import styles from './Places.module.css';
 
@@ -202,18 +201,10 @@ export default function Places() {
     return c;
   }, [places]);
 
-  const hoodMapRef = useRef(null);
-
   // The map is only offered with a neighborhood picked; back to the list when none are
   useEffect(() => {
     if (filterNeighborhoods.length === 0 && viewMode === 'map') setViewMode('list');
   }, [filterNeighborhoods, viewMode]);
-
-  const hoodCounts = useMemo(() => {
-    const c = {};
-    places.forEach(p => { if (p.neighborhood) c[p.neighborhood] = (c[p.neighborhood] || 0) + 1; });
-    return c;
-  }, [places]);
 
   const activeFilterCount = [
     filterStatus !== ALL,
@@ -341,12 +332,6 @@ export default function Places() {
                 {n}
               </button>
             ))}
-            <button
-              className={styles.hoodMapJump}
-              onClick={() => hoodMapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            >
-              🗺 Select via neighborhood map
-            </button>
           </div>
         )}
 
@@ -461,17 +446,6 @@ export default function Places() {
           )}
         </>
       )}
-
-      {/* ── Neighborhood map ── */}
-      <div className={styles.toolbar} ref={hoodMapRef}>
-        <NeighborhoodMap
-          selected={filterNeighborhoods}
-          onToggle={n => setFilterNeighborhoods(prev =>
-            prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n]
-          )}
-          placeCounts={hoodCounts}
-        />
-      </div>
 
       <GhostTour />
 
