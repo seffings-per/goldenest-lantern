@@ -51,8 +51,13 @@ export default function Trips() {
   const openEdit = (trip, dayIdx = null) => { setEditing(trip); setEditFocusDay(dayIdx); setShowForm(true); };
   const [viewing,  setViewing]  = useState(null);
 
-  const openTrip = (trip) => { setViewing(trip); navigate(`/trips/${trip.id}`, { replace: true }); };
-  const closeTrip = () => { setViewing(null); navigate('/trips', { replace: true }); };
+  // Trips open to their summary (the default view); the detail overlay is "Details"
+  const openTrip = (trip) => navigate(`/trips/${trip.id}/summary`);
+  const closeTrip = () => {
+    const id = viewing?.id;
+    setViewing(null);
+    navigate(id ? `/trips/${id}/summary` : '/trips', { replace: true });
+  };
   const [logisticsEdit, setLogisticsEdit]   = useState({});
   const [logisticsDirty, setLogisticsDirty] = useState(false);
   const [expandedSlot, setExpandedSlot]     = useState(null);
@@ -80,9 +85,10 @@ export default function Trips() {
   }, [trips]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSave = async (form) => {
-    if (editing) await updateTrip(workspaceId, editing.id, form);
-    else         await addTrip(workspaceId, form);
+    if (editing) { await updateTrip(workspaceId, editing.id, form); await load(); return; }
+    const ref = await addTrip(workspaceId, form);
     await load();
+    if (ref?.id) navigate(`/trips/${ref.id}/summary`);   // new trip → straight to its summary
   };
 
   // Sync logistics form when a different trip is opened
@@ -340,10 +346,8 @@ export default function Trips() {
                 </span>
                 <div className={styles.headerActions}>
                   <button type="button" className={styles.editTripBtn}
-                    onClick={() => navigate(`/trips/${viewing.id}/summary`)}>📜 Summary</button>
-                  <button type="button" className={styles.editTripBtn}
                     onClick={() => openEdit(viewing)}>✎ Edit Trip</button>
-                  <button className={styles.closeBtn} onClick={closeTrip} aria-label="Close trip">✕</button>
+                  <button className={styles.closeBtn} onClick={closeTrip} aria-label="Back to trip summary" title="Back to summary">✕</button>
                 </div>
               </div>
               <div className={styles.detailTitleBlock}>

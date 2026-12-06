@@ -35,6 +35,8 @@ export default function SummaryMap({ pins, height = 300 }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
   const [missing, setMissing] = useState(0);
+  // Only redraw when the pins actually change (not on every parent render)
+  const pinsKey = JSON.stringify(pins.map(p => [p.name, p.section, p.location?.lat, p.location?.lng, p.address]));
 
   useEffect(() => {
     if (!MAPS_KEY_SET) { setError('no-key'); return; }
@@ -77,7 +79,7 @@ export default function SummaryMap({ pins, height = 300 }) {
       drawPins(located);
     })();
     return () => { cancelled = true; };
-  }, [ready, pins]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, pinsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function drawPins(located) {
     const { core, maps } = libsRef.current;

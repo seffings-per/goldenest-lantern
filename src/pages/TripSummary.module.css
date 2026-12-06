@@ -1,12 +1,13 @@
 .page { max-width: 1000px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
 .loading { text-align: center; color: var(--text-dim); padding: 3rem 1rem; }
 
-.toolbar { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.toolRight { display: flex; gap: 0.4rem; }
 .toolBtn {
   background: transparent; border: 1px solid rgba(201,168,76,0.45);
   color: var(--gold); cursor: pointer; border-radius: 999px;
   font-family: var(--font-heading); font-size: 0.72rem; letter-spacing: 0.06em;
-  padding: 0.4rem 0.85rem;
+  padding: 0.4rem 0.85rem; white-space: nowrap;
 }
 .toolBtn:hover { background: rgba(201,168,76,0.12); }
 
@@ -15,11 +16,35 @@
   border: 1px solid rgba(201,168,76,0.25);
   border-radius: var(--radius-lg, 14px);
   padding: 1.5rem;
-  display: flex; flex-direction: column; gap: 1.25rem;
+  display: flex; flex-direction: column; gap: 1.1rem;
 }
 
 /* ── Overview ── */
-.header { border-bottom: 1px solid rgba(201,168,76,0.25); padding-bottom: 1rem; }
+.header {
+  border-bottom: 1px solid rgba(201,168,76,0.25); padding-bottom: 0.9rem;
+  display: flex; flex-direction: column; gap: 0.35rem;
+}
+
+/* Tap-to-edit blocks: look like text, highlight on hover/focus */
+.editable {
+  display: block; width: 100%; text-align: left;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius, 10px);
+  color: inherit; font: inherit; cursor: pointer;
+  padding: 0.35rem 0.5rem; margin: -0.35rem -0.5rem;
+  width: calc(100% + 1rem);
+  transition: background 0.15s, border-color 0.15s;
+}
+.editable:hover:not(:disabled), .editable:focus-visible {
+  background: rgba(201,168,76,0.07); border-color: rgba(201,168,76,0.3); outline: none;
+}
+.editable:disabled { cursor: default; }
+.editHint {
+  font-family: var(--font-body); font-size: 0.85rem; color: var(--text-dim);
+  margin-left: 0.5rem; opacity: 0.6; vertical-align: middle;
+}
+.editable:hover .editHint { opacity: 1; color: var(--gold); }
+.staysBtn { margin-top: 0.15rem; }
+
 .title {
   font-family: var(--font-heading); color: var(--gold);
   font-size: 1.6rem; line-height: 1.2; letter-spacing: 0.04em; margin-bottom: 0.35rem;
@@ -27,71 +52,29 @@
 .dates { color: var(--text-main); font-size: 1rem; margin-bottom: 0.2rem; }
 .vibe {
   font-family: var(--font-heading); font-size: 0.7rem; letter-spacing: 0.1em;
-  color: var(--gold-light); opacity: 0.85; margin-bottom: 0.4rem;
+  color: var(--gold-light); opacity: 0.85;
 }
-.stays { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-top: 0.5rem; }
-.stay { display: flex; align-items: baseline; gap: 0.4rem; font-size: 0.9rem; }
+.addHint { color: var(--text-dim); font-size: 0.85rem; }
+
+.stays { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; }
+.stay { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4rem; row-gap: 0.05rem; font-size: 0.9rem; }
 .stayIcon { font-size: 0.9rem; }
 .stayName { color: var(--text-main); font-weight: 600; }
-.stayHood { color: var(--text-dim); font-size: 0.8rem; }
-.stayDates { color: var(--text-dim); font-size: 0.8rem; }
-.stayHood + .stayDates::before, .stayName + .stayDates::before { content: '· '; }
-
-.noDays { color: var(--text-dim); }
-
-/* ── Day rows: plan left, map right ── */
-.day {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 1rem; padding-top: 1.1rem;
-  border-top: 1px solid rgba(255,255,255,0.08);
-  break-inside: avoid;
-}
-.day:first-of-type { border-top: none; padding-top: 0; }
-
-.dayPlan { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
-.dayTitle { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.15rem; }
-.dayDate { font-family: var(--font-heading); color: var(--gold); font-size: 1.05rem; letter-spacing: 0.04em; }
-.dayNum { font-family: var(--font-body); font-size: 0.8rem; color: var(--text-dim); font-weight: 400; }
-
-.sec { border-left: 3px solid transparent; padding: 0.15rem 0 0.15rem 0.6rem; }
-.morning   { border-left-color: rgba(245,166,35,0.7); }
-.afternoon { border-left-color: rgba(74,144,217,0.7); }
-.evening   { border-left-color: rgba(123,94,167,0.85); }
-.secHead {
-  font-family: var(--font-heading); font-size: 0.66rem; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--text-dim); margin-bottom: 0.15rem;
-}
-.secEmpty { color: rgba(255,255,255,0.25); font-size: 0.85rem; }
-.items { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
-.item { display: flex; flex-direction: column; }
-.itemName { color: var(--text-main); font-size: 0.92rem; font-weight: 600; }
-.itemMeta { color: var(--text-dim); font-size: 0.75rem; }
-.itemNotes { color: var(--text-muted, var(--text-dim)); font-size: 0.78rem; }
-.dayNotes {
-  font-size: 0.82rem; color: var(--text-dim); white-space: pre-wrap;
-  border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 0.4rem;
-}
-
-.dayMap { min-width: 0; min-height: 260px; display: flex; flex-direction: column; }
-.dayMap > * { flex: 1; }
+.stayHood, .stayDates { color: var(--text-dim); font-size: 0.8rem; white-space: nowrap; }
 
 @media (max-width: 700px) {
+  .page { padding: 1rem 0.75rem 3rem; }
   .sheet { padding: 1rem; }
   .title { font-size: 1.3rem; }
-  .day { grid-template-columns: 1fr; }
 }
 
 /* ── Print: clean one-pager on white ── */
 @media print {
-  .toolbar { display: none; }
+  .toolbar, .editHint, .addHint { display: none !important; }
   .page { padding: 0; max-width: none; }
   .sheet { background: #fff; border: none; padding: 0; color: #222; }
-  .title, .dayDate { color: #7a5a12; }
-  .dates, .stayName, .itemName { color: #222; }
-  .stayHood, .stayDates, .dayNum, .secHead, .itemMeta, .itemNotes, .dayNotes, .vibe { color: #555; }
-  .day { border-top-color: #ddd; }
+  .editable { border: none !important; background: none !important; }
+  .title { color: #7a5a12; }
+  .dates, .stayName { color: #222; }
+  .stayHood, .stayDates, .vibe { color: #555; }
 }
-
-/* Hotel line wraps as whole pieces on narrow screens */
-.stay { flex-wrap: wrap; column-gap: 0.4rem; row-gap: 0.05rem; }
-.stayHood, .stayDates { white-space: nowrap; }

@@ -1,29 +1,28 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { getTrips, getPlacesWithViews } from '../lib/db';
+import { getTrips, getPlacesWithViews, updateTrip } from '../lib/db';
 import { slotSection, parseTime } from '../lib/itinerary';
-import { buildDays } from '../components/trips/TripPlanner';
+import TripPlanner from '../components/trips/TripPlanner';
+import TripForm from '../components/trips/TripForm';
 import SummaryMap from '../components/trips/SummaryMap';
 import styles from './TripSummary.module.css';
 
-const SECTIONS = [
-  { id: 'morning',   label: 'Morning',   icon: '☀️' },
-  { id: 'afternoon', label: 'Afternoon', icon: '🌤' },
-  { id: 'evening',   label: 'Evening',   icon: '🌙' },
-];
+const SECTION_ORDER = ['morning', 'afternoon', 'evening'];
 
 const fmtLong  = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 const fmtShort = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
 const fmtYear  = (d) => d ? new Date(d + 'T12:00:00').getFullYear() : '';
 
+// The trip's default view: overview + editable day-by-day plan with a map per day.
 export default function TripSummary() {
   const { workspaceId } = useWorkspace();
   const { tripId } = useParams();
   const navigate = useNavigate();
-  const [trip,    setTrip]    = useState(null);
-  const [places,  setPlaces]  = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [trip,     setTrip]     = useState(null);
+  const [places,   setPlaces]   = useState([]);
+  const [loading,  setLoading]  = useState(true);
+  const [editing,  setEditing]  = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,26 +37,32 @@ export default function TripSummary() {
   }, [workspaceId, tripId]);
 
   const placeById = useMemo(() => Object.fromEntries(places.map(p => [p.id, p])), [places]);
-  const days = useMemo(() => (trip ? buildDays(trip) : []), [trip]);
 
-  // Per-day: slots grouped by section (sorted by time) + map pins
-  const dayData = useMemo(() => days.map(day => {
-    const bySection = Object.fromEntries(SECTIONS.map(s => [s.id, []]));
-    for (const slot of day.slots || []) {
-      const place = slot.placeId && slot.placeId !== '__custom__' ? placeById[slot.placeId] : null;
-      bySection[slotSection(slot)]?.push({
-        slot,
-        name: place?.name || slot.placeName || '—',
-        hood: place?.neighborhood || '',
-        place,
-      });
+  const saveItinerary = useCallback(async (newDays) => {
+    setTrip(t => ({ ...t, itinerary: newDays }));
+    try {
+      await updateTrip(workspaceId, tripId, { itinerary: newDays });
+    } catch (err) {
+      console.error('Failed to save itinerary', err);
+      alert('Could not save that change — please try again.');
     }
-    for (const s of SECTIONS) bySection[s.id].sort((a, b) => parseTime(a.slot.time) - parseTime(b.slot.time));
-    const pins = SECTIONS.flatMap(s => bySection[s.id]
-      .filter(x => x.place)
-      .map(x => ({ name: x.name, section: s.id, location: x.place.location, address: x.place.address })));
-    return { day, bySection, pins };
-  }), [days, placeById]);
+  }, [workspaceId, tripId]);
+
+  const saveTrip = async (form) => {
+    await updateTrip(workspaceId, tripId, form);
+    setTrip(t => ({ ...t, ...form }));
+  };
+
+  // Map pins for one day, in Morning → Afternoon → Evening order (by time within each)
+  const pinsFor = useCallback((day) => (day.slots || [])
+    .map(slot => ({ slot, place: slot.placeId && slot.placeId !== '__custom__' ? placeById[slot.placeId] : null }))
+    .filter(x => x.place)
+    .sort((a, b) =>
+      (SECTION_ORDER.indexOf(slotSection(a.slot)) - SECTION_ORDER.indexOf(slotSection(b.slot))) ||
+      (parseTime(a.slot.time) - parseTime(b.slot.time)))
+    .map(({ slot, place }) => ({
+      name: place.name, section: slotSection(slot), location: place.location, address: place.address,
+    })), [placeById]);
 
   if (loading) return <div className={styles.loading}>Unrolling the scroll…</div>;
   if (!trip) {
@@ -69,6 +74,7 @@ export default function TripSummary() {
     );
   }
 
+  const readOnly = trip.status === 'completed';
   const stays = (trip.accommodations?.length
     ? trip.accommodations
     : (trip.accommodation ? [{ name: trip.accommodation, neighborhood: trip.accommodationHood }] : [])
@@ -79,80 +85,83 @@ export default function TripSummary() {
     ? `${fmtLong(trip.startDate)}${trip.endDate && trip.endDate !== trip.startDate ? ` – ${fmtLong(trip.endDate)}` : ''}${sameYear ? `, ${fmtYear(trip.startDate)}` : ''}`
     : '';
 
+  const openDetails = () => navigate(`/trips/${trip.id}`);
+
   return (
     <div className={styles.page}>
       <div className={styles.toolbar}>
-        <button type="button" className={styles.toolBtn} onClick={() => navigate(`/trips/${trip.id}`)}>
-          ← Back to trip
+        <button type="button" className={styles.toolBtn} onClick={() => navigate('/trips')}>
+          ← Trips
         </button>
-        <button type="button" className={styles.toolBtn} onClick={() => window.print()}>
-          🖨 Print / Save PDF
-        </button>
+        <div className={styles.toolRight}>
+          <button type="button" className={styles.toolBtn} onClick={openDetails}
+            title="Accommodation dates, travel times and trip log">
+            ⚙ Details
+          </button>
+          <button type="button" className={styles.toolBtn} onClick={() => window.print()}
+            aria-label="Print or save as PDF" title="Print / Save PDF">
+            🖨
+          </button>
+        </div>
       </div>
 
       <article className={styles.sheet}>
-        {/* ── Overview ── */}
+        {/* ── Overview (tap to edit) ── */}
         <header className={styles.header}>
-          <h1 className={styles.title}>{trip.label}</h1>
-          {dateRange && <p className={styles.dates}>{dateRange}</p>}
-          {trip.vibe && <p className={styles.vibe}>✦ {trip.vibe}</p>}
-          {stays.length > 0 && (
-            <ul className={styles.stays}>
-              {stays.map((a, i) => (
-                <li key={i} className={styles.stay}>
-                  <span className={styles.stayIcon}>🏨</span>
-                  <span className={styles.stayName}>{a.name}</span>
-                  {a.neighborhood && <span className={styles.stayHood}>{a.neighborhood}</span>}
-                  {(a.checkIn || a.checkOut) && (
-                    <span className={styles.stayDates}>
-                      {fmtShort(a.checkIn)}{a.checkOut ? ` – ${fmtShort(a.checkOut)}` : ''}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+          <button type="button" className={styles.editable} disabled={readOnly}
+            onClick={() => setEditing(true)} title={readOnly ? undefined : 'Edit trip name, dates and vibe'}>
+            <h1 className={styles.title}>
+              {trip.label}
+              {!readOnly && <span className={styles.editHint} aria-hidden="true">✎</span>}
+            </h1>
+            {dateRange
+              ? <p className={styles.dates}>{dateRange}</p>
+              : !readOnly && <p className={styles.addHint}>+ Add dates</p>}
+            {trip.vibe && <p className={styles.vibe}>✦ {trip.vibe}</p>}
+          </button>
+
+          <button type="button" className={`${styles.editable} ${styles.staysBtn}`} disabled={readOnly}
+            onClick={openDetails} title={readOnly ? undefined : 'Edit where you’re staying'}>
+            {stays.length > 0 ? (
+              <ul className={styles.stays}>
+                {stays.map((a, i) => (
+                  <li key={i} className={styles.stay}>
+                    <span className={styles.stayIcon}>🏨</span>
+                    <span className={styles.stayName}>{a.name}</span>
+                    {a.neighborhood && <span className={styles.stayHood}>{a.neighborhood}</span>}
+                    {(a.checkIn || a.checkOut) && (
+                      <span className={styles.stayDates}>
+                        · {fmtShort(a.checkIn)}{a.checkOut ? ` – ${fmtShort(a.checkOut)}` : ''}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              !readOnly && <p className={styles.addHint}>🏨 + Add where you’re staying</p>
+            )}
+          </button>
         </header>
 
-        {/* ── Days ── */}
-        {dayData.length === 0 && (
-          <p className={styles.noDays}>Add trip dates to see a day-by-day summary.</p>
-        )}
-        {dayData.map(({ day, bySection, pins }) => (
-          <section key={day.date} className={styles.day}>
-            <div className={styles.dayPlan}>
-              <h2 className={styles.dayTitle}>
-                <span className={styles.dayDate}>{fmtLong(day.date)}</span>
-                <span className={styles.dayNum}>Day {day.day}</span>
-              </h2>
-              {SECTIONS.map(sec => (
-                <div key={sec.id} className={`${styles.sec} ${styles[sec.id]}`}>
-                  <div className={styles.secHead}>{sec.icon} {sec.label}</div>
-                  {bySection[sec.id].length === 0 ? (
-                    <p className={styles.secEmpty}>—</p>
-                  ) : (
-                    <ul className={styles.items}>
-                      {bySection[sec.id].map(({ slot, name, hood }, i) => (
-                        <li key={i} className={styles.item}>
-                          <span className={styles.itemName}>{slot.reserved && '📌 '}{name}</span>
-                          {(slot.time || hood) && (
-                            <span className={styles.itemMeta}>{[slot.time, hood].filter(Boolean).join(' · ')}</span>
-                          )}
-                          {slot.notes && <span className={styles.itemNotes}>{slot.notes}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
-              {day.notes && <p className={styles.dayNotes}>{day.notes}</p>}
-            </div>
-            <div className={styles.dayMap}>
-              <SummaryMap pins={pins} />
-            </div>
-          </section>
-        ))}
+        {/* ── Days: editable plan (left) + map (right) ── */}
+        <TripPlanner
+          trip={trip}
+          places={places}
+          readOnly={readOnly}
+          onChange={saveItinerary}
+          onOpenPlace={id => navigate(`/places/${id}`)}
+          renderAside={(day) => <SummaryMap pins={pinsFor(day)} />}
+        />
       </article>
+
+      {editing && (
+        <TripForm
+          initial={trip}
+          places={places}
+          onSave={saveTrip}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 }

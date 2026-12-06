@@ -151,3 +151,29 @@
   .day { min-height:0; }
   .addBtn { width:2rem; height:2rem; }
 }
+
+/* ── Row layout (summary view): plan left, aside (map) right ── */
+.dayMain { display:flex; flex-direction:column; gap:0.45rem; min-width:0; }
+.rows .grid { grid-template-columns:1fr; }
+.dayRow {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:1rem; align-items:stretch; min-height:0;
+}
+.dayAside { min-width:0; min-height:260px; display:flex; flex-direction:column; }
+.dayAside > * { flex:1; }
+@media (max-width:700px) {
+  .dayRow { grid-template-columns:1fr; }
+  .dayAside { min-height:240px; }
+}
+
+/* ── Print: hide editing controls ── */
+@media print {
+  .toolbar, .addBtn, .emptyBand, .itemActions, .picker, .mapBtn { display:none !important; }
+  .notes:placeholder-shown { display:none; }
+  .day { break-inside:avoid; background:#fff; border-color:#ddd; }
+  .band { background:#fafafa; }
+  .item { background:#fff; border-color:#e5e5e5; color:#222; }
+  .itemName, .notes { color:#222; }
+  .dayDate { color:#7a5a12; }
+  .bandLabel, .itemSub, .dayNum, .travel { color:#555; }
+}

@@ -47,7 +47,9 @@ function fitToText(el) {
   el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; // include border
 }
 
-export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPlace }) {
+// renderAside(day, dayIdx): optional — when given, each day is laid out as a row
+// with the plan on the left and the returned element (e.g. a map) on the right.
+export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPlace, renderAside }) {
   const days = useMemo(() => buildDays(trip), [trip]);
   const [adding,   setAdding]   = useState(null);   // { dayIdx, section }
   const [query,    setQuery]    = useState('');
@@ -135,7 +137,7 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
   const hasSuggested = days.some(d => d.slots.some(s => s.suggested));
 
   return (
-    <div className={styles.planner}>
+    <div className={`${styles.planner} ${renderAside ? styles.rows : ''}`}>
       {!readOnly && (
         <div className={styles.toolbar}>
           <span className={styles.hint}>Tap + to add · tap an activity to move or remove it</span>
@@ -152,11 +154,12 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
           const isLast  = dayIdx === days.length - 1;
           const hasPins = day.slots.some(s => placeById[s.placeId]?.location?.lat);
           return (
-            <div key={day.date} className={styles.day}>
+            <div key={day.date} className={`${styles.day} ${renderAside ? styles.dayRow : ''}`}>
+              <div className={styles.dayMain}>
               <div className={styles.dayHead}>
                 <span className={styles.dayDate}>{fmtDay(day.date)}</span>
                 <span className={styles.dayNum}>Day {day.day}</span>
-                {hasPins && (
+                {hasPins && !renderAside && (
                   <button type="button" className={styles.mapBtn}
                     onClick={() => setMaps(prev => {
                       const next = new Set(prev);
@@ -293,6 +296,8 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                   defaultValue={day.notes || ''}
                   onBlur={e => !readOnly && saveNotes(dayIdx, e.target.value)} />
               )}
+              </div>
+              {renderAside && <div className={styles.dayAside}>{renderAside(day, dayIdx)}</div>}
             </div>
           );
         })}
