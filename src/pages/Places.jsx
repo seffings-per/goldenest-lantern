@@ -197,6 +197,11 @@ export default function Places() {
 
   const hoodMapRef = useRef(null);
 
+  // The map is only offered with a neighborhood picked; back to the list when none are
+  useEffect(() => {
+    if (filterNeighborhoods.length === 0 && viewMode === 'map') setViewMode('list');
+  }, [filterNeighborhoods, viewMode]);
+
   const hoodCounts = useMemo(() => {
     const c = {};
     places.forEach(p => { if (p.neighborhood) c[p.neighborhood] = (c[p.neighborhood] || 0) + 1; });
@@ -221,9 +226,6 @@ export default function Places() {
         <div className={styles.pageTitleRow}>
           <div>
             <h1 className={styles.pageTitle}>The Haunts</h1>
-            <p className={styles.pageSub}>
-              {places.length} place{places.length !== 1 ? 's' : ''}
-            </p>
           </div>
         </div>
       </div>
@@ -385,6 +387,7 @@ export default function Places() {
           )}
         </div>
 
+        {filterNeighborhoods.length > 0 && (
         <div className={styles.viewToggle}>
           <button
             className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
@@ -399,6 +402,7 @@ export default function Places() {
             🗺 Map
           </button>
         </div>
+        )}
       </div>
 
       {/* ── Places list ── */}
@@ -407,7 +411,7 @@ export default function Places() {
           <LanternIcon className={styles.loadingLantern} />
           <p>Reading the cards…</p>
         </div>
-      ) : viewMode === 'map' ? (
+      ) : viewMode === 'map' && filterNeighborhoods.length > 0 ? (
         <PlacesMap
           places={filtered}
           onPlaceClick={openPlace}
