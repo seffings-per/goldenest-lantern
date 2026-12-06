@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import LanternIcon from './LanternIcon';
 import styles from './NavCards.module.css';
 
 const PAGES = [
-  { path: '/',       label: 'The Oracle',   sub: 'The lantern speaks',  icon: null, rot: -7 },
-  { path: '/places', label: 'The Haunts',   sub: 'Places',            icon: '📍', rot: 0  },
-  { path: '/trips',  label: 'The Journeys', sub: 'Trip itineraries',  icon: '🌙', rot: 7  },
+  { path: '/',       label: 'The Oracle',   icon: '✨', rot: -7 },
+  { path: '/places', label: 'The Haunts',   icon: '📍', rot: 0  },
+  { path: '/trips',  label: 'The Journeys', icon: '🌙', rot: 7  },
 ];
 
 export default function NavCards() {
@@ -30,12 +29,8 @@ export default function NavCards() {
             onClick={() => !isActive && navigate(page.path)}
           >
             <div className={styles.fanCardInner}>
-              {page.icon === null
-                ? <LanternIcon className={`${styles.fanCardLantern} ${isActive ? styles.fanCardLanternActive : ''}`} />
-                : <span className={styles.fanCardIcon}>{page.icon}</span>
-              }
+              <span className={styles.fanCardIcon}>{page.icon}</span>
               <span className={styles.fanCardTitle}>{page.label}</span>
-              <span className={styles.fanCardSub}>{page.sub}</span>
               {isActive
                 ? <span className={styles.fanCardHere}>◆ you are here</span>
                 : <span className={styles.fanCardGlyph}>✦</span>
