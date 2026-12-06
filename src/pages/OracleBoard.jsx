@@ -45,7 +45,7 @@ export default function OracleBoard() {
       <div className={styles.hero}>
         <div>
           <h1 className={styles.heroTitle}>The Goldenest Lantern</h1>
-          <p className={styles.heroSub}>Your oracle for the Crescent City</p>
+          <p className={styles.heroSub}>Crescent City Guide</p>
         </div>
         <LanternIcon className={styles.heroLantern} />
       </div>

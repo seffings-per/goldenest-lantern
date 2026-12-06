@@ -42,7 +42,7 @@ export default function Login() {
         <div className={styles.lanternIcon}><LanternIcon /></div>
 
         <h1 className={styles.title}>The Goldenest Lantern</h1>
-        <p className={styles.subtitle}><em>Your oracle for the Crescent City</em></p>
+        <p className={styles.subtitle}><em>Crescent City Guide</em></p>
 
         <div className={styles.divider}><span>✦ New Orleans ✦</span></div>
 
