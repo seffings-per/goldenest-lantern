@@ -9,6 +9,7 @@ import { distanceMiles } from '../lib/geo';
 import NavCards from '../components/NavCards';
 import LanternIcon from '../components/LanternIcon';
 import Updates from '../components/Updates';
+import GhostLayer from '../components/GhostLayer';
 import styles from './OracleBoard.module.css';
 
 export default function OracleBoard() {
@@ -336,6 +337,7 @@ function Planchette({ user }) {
   const [message,    setMessage]    = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent,       setSent]       = useState(false);
+  const [writing,    setWriting]    = useState(false); // cursor in the board → ghosts appear
 
   const submit = async () => {
     if (!message.trim()) return;
@@ -354,6 +356,7 @@ function Planchette({ user }) {
 
   return (
     <div className={styles.planchette}>
+      <GhostLayer active={writing && !sent} />
       <div className={styles.spiritBoard} aria-hidden="true">
         <div className={styles.sbTop}>
           <div className={styles.sbTopLeft}>
@@ -386,7 +389,9 @@ function Planchette({ user }) {
               rows={5}
               placeholder=""
               value={message}
-              onChange={e => setMessage(e.target.value)}
+              onChange={e => { setMessage(e.target.value); setWriting(true); }}
+              onFocus={() => setWriting(true)}
+              onBlur={() => setWriting(false)}
             />
             <button
               className={styles.planchetteSubmit}
