@@ -4,8 +4,8 @@ import styles from './NavCards.module.css';
 
 const PAGES = [
   { path: '/',       label: 'The Oracle',   icon: '✨', rot: -7 },
-  { path: '/places', label: 'The Haunts',   icon: '📍', rot: 0  },
-  { path: '/trips',  label: 'The Journeys', icon: '🌙', rot: 7  },
+  { path: '/trips',  label: 'The Journeys', icon: '🌙', rot: 0  },
+  { path: '/places', label: 'The Haunts',   icon: '📍', rot: 7  },
 ];
 
 export default function NavCards() {
