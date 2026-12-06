@@ -148,7 +148,7 @@ export default function GhostTour() {
                 <p className={styles.veilSub}>{s.score > (s.prevBest || 0) ? '✦ A new best!' : `Best: ${best}`}</p>
               </>
             ) : (
-              <p className={styles.veilText}>The Quarter is restless tonight. {ROUND} seconds.</p>
+              null
             )}
             <button type="button" className={styles.playBtn} onClick={start}>
               {phase === 'over' ? 'Play again' : 'Play'}
