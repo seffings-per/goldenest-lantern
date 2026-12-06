@@ -7,6 +7,7 @@ import { STATUS_META } from '../lib/constants';
 import { tripPhase, todayISO } from '../lib/tripStatus';
 import TripCard from '../components/trips/TripCard';
 import TripForm from '../components/trips/TripForm';
+import LightTheLanterns from '../components/games/LightTheLanterns';
 import styles from './Trips.module.css';
 
 // The Journeys: upcoming trips, an Archived section, and Plan Trip.
@@ -134,6 +135,8 @@ export default function Trips() {
           )}
         </>
       )}
+
+      {!loading && <LightTheLanterns />}
 
       {/* Form */}
       {showForm && (

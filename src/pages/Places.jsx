@@ -13,6 +13,7 @@ import PlaceDetail from '../components/places/PlaceDetail';
 import PlacesMap from '../components/places/PlacesMap';
 import LanternIcon from '../components/LanternIcon';
 import NeighborhoodMap from '../components/places/NeighborhoodMap';
+import GhostTour from '../components/games/GhostTour';
 import styles from './Places.module.css';
 
 const ALL = 'all';
@@ -453,6 +454,8 @@ export default function Places() {
           placeCounts={hoodCounts}
         />
       </div>
+
+      <GhostTour />
 
       <div className={styles.backToTop}>
         <button className={styles.backToTopBtn} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>

@@ -13,7 +13,7 @@ const GHOSTS = [
   { dur: 12, offset: 5.5, y: 0.45, amp: 14, waves: 2,   size: 42, dir: -1 },
 ];
 
-function Wisp({ id }) {
+export function Wisp({ id }) {
   return (
     <svg viewBox="-8 -8 66 92" className={styles.wisp} aria-hidden="true">
       <defs>
