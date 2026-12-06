@@ -88,7 +88,8 @@
   color:var(--text-main); cursor:pointer; font-size:0.72rem;
   border-radius:999px; padding:0.25rem 0.6rem;
 }
-.actBtn:hover { border-color:var(--gold); }
+.actBtn:hover:not(:disabled) { border-color:var(--gold); }
+.actBtn:disabled { opacity:0.35; cursor:default; }
 .actRemove { color:#ff9b9b; border-color:rgba(255,120,120,0.35); }
 .moveSelect {
   background:rgba(255,255,255,0.06); color:var(--text-main);

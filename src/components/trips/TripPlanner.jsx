@@ -107,6 +107,20 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
     }));
   };
 
+  // Reorder within a section: swap places with the neighbour above/below.
+  // Times swap too, so the new order holds even when the stops have times.
+  const reorderSlot = (dayIdx, origIdx, otherIdx) => {
+    setSelected({ dayIdx, origIdx: otherIdx }); // keep the moved stop's actions open
+    save(days.map((d, i) => {
+      if (i !== dayIdx) return d;
+      const slots = [...d.slots];
+      const a = slots[origIdx], b = slots[otherIdx];
+      slots[origIdx]  = { ...b, time: a.time };
+      slots[otherIdx] = { ...a, time: b.time };
+      return { ...d, slots };
+    }));
+  };
+
   const keepSlot = (dayIdx, origIdx) => {
     setSelected(null);
     save(days.map((d, i) => i === dayIdx
@@ -184,7 +198,7 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                       )
                     )}
 
-                    {items.map(({ slot, origIdx }) => {
+                    {items.map(({ slot, origIdx }, pos) => {
                       const isSel = selected && selected.dayIdx === dayIdx && selected.origIdx === origIdx;
                       return (
                         <div key={origIdx}>
@@ -205,6 +219,16 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                           </button>
                           {isSel && (
                             <div className={styles.itemActions}>
+                              {items.length > 1 && (
+                                <>
+                                  <button type="button" className={styles.actBtn} disabled={pos === 0}
+                                    aria-label="Move up"
+                                    onClick={() => reorderSlot(dayIdx, origIdx, items[pos - 1].origIdx)}>↑ Up</button>
+                                  <button type="button" className={styles.actBtn} disabled={pos === items.length - 1}
+                                    aria-label="Move down"
+                                    onClick={() => reorderSlot(dayIdx, origIdx, items[pos + 1].origIdx)}>↓ Down</button>
+                                </>
+                              )}
                               {slot.placeId && slot.placeId !== '__custom__' && (
                                 <button type="button" className={styles.actBtn}
                                   onClick={() => onOpenPlace(slot.placeId)}>View</button>
