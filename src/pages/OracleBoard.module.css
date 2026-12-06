@@ -1293,6 +1293,25 @@
 }
 .dpOptToggle:hover { border-color:var(--gold); color:var(--text-main); }
 .dpOptToggleOpen { border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,0.1); }
+/* Stops stepper: − ✦ 3 Stops + */
+.dpStepper {
+  display:inline-flex; align-items:center;
+  border:1px solid rgba(201,168,76,0.3); border-radius:999px;
+  background:rgba(255,255,255,0.04); overflow:hidden;
+}
+.dpStepValue {
+  padding:0.4rem 0.35rem; color:var(--text-dim); white-space:nowrap;
+  font-family:var(--font-heading); font-size:0.72rem; letter-spacing:0.06em;
+  min-width:5.2rem; text-align:center;
+}
+.dpStepBtn {
+  background:transparent; border:none; cursor:pointer;
+  color:var(--gold); font-size:1rem; line-height:1;
+  width:2.1rem; align-self:stretch;
+  display:flex; align-items:center; justify-content:center;
+}
+.dpStepBtn:hover:not(:disabled) { background:rgba(201,168,76,0.12); }
+.dpStepBtn:disabled { opacity:0.3; cursor:default; }
 .dpOptCaret { font-size:0.7rem; opacity:0.8; }
 .dpOptPanel {
   display:flex; align-items:center; justify-content:center; gap:0.6rem; flex-wrap:wrap;

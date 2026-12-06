@@ -89,7 +89,8 @@ function pickDayPlaces(pool, count) {
 }
 
 const NEAR_RADIUS_MI = 1;
-const STOP_OPTIONS = [3,4,5,6,7,8,9,10,11,12,13];
+const MIN_STOPS = 1;
+const MAX_STOPS = 13;
 const HOOD_OPTIONS = [
   ...NEIGHBORHOODS.filter(n => n !== 'Other').sort((x, y) => x.localeCompare(y)),
   ...(NEIGHBORHOODS.includes('Other') ? ['Other'] : []),
@@ -111,7 +112,7 @@ function DayPlanner({ places }) {
   const [open,      setOpen]      = useState(true);
   const [count,     setCount]     = useState(3);
   const [where,     setWhere]     = useState('near');   // 'near' | neighborhood name
-  const [openOpt,   setOpenOpt]   = useState(null);     // 'stops' | 'where' | null
+  const [openOpt,   setOpenOpt]   = useState(null);     // 'where' | null
   const [locating,  setLocating]  = useState(false);
   const [notNear,   setNotNear]   = useState(false);    // show pink "pick a neighborhood" message
   const [emptyHood, setEmptyHood] = useState('');
@@ -228,12 +229,15 @@ function DayPlanner({ places }) {
 
           {/* Options — collapsed until tapped */}
           <div className={styles.dpOptToggles}>
-            <button type="button"
-              className={`${styles.dpOptToggle} ${openOpt === 'stops' ? styles.dpOptToggleOpen : ''}`}
-              aria-expanded={openOpt === 'stops'}
-              onClick={() => toggleOpt('stops')}>
-              ✦ {count} Stops <span className={styles.dpOptCaret}>{openOpt === 'stops' ? '▴' : '▾'}</span>
-            </button>
+            <div className={styles.dpStepper} role="group" aria-label="Number of stops">
+              <button type="button" className={styles.dpStepBtn} aria-label="Fewer stops"
+                disabled={count <= MIN_STOPS}
+                onClick={() => { setCount(c => Math.max(MIN_STOPS, c - 1)); setReading(null); }}>−</button>
+              <span className={styles.dpStepValue} aria-live="polite">✦ {count} {count === 1 ? 'Stop' : 'Stops'}</span>
+              <button type="button" className={styles.dpStepBtn} aria-label="More stops"
+                disabled={count >= MAX_STOPS}
+                onClick={() => { setCount(c => Math.min(MAX_STOPS, c + 1)); setReading(null); }}>+</button>
+            </div>
             <button type="button"
               className={`${styles.dpOptToggle} ${openOpt === 'where' ? styles.dpOptToggleOpen : ''}`}
               aria-expanded={openOpt === 'where'}
@@ -241,16 +245,6 @@ function DayPlanner({ places }) {
               {whereLabel} <span className={styles.dpOptCaret}>{openOpt === 'where' ? '▴' : '▾'}</span>
             </button>
           </div>
-
-          {openOpt === 'stops' && (
-            <div className={styles.dpOptPanel}>
-              <label className={styles.dpLabel} htmlFor="oracle-stops">How many stops?</label>
-              <select id="oracle-stops" className={`form-select ${styles.dpSelect}`} value={count}
-                onChange={e => { setCount(Number(e.target.value)); setReading(null); }}>
-                {STOP_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </div>
-          )}
 
           {openOpt === 'where' && (
             <div className={styles.dpOptPanel}>
