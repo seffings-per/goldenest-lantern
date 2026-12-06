@@ -179,7 +179,7 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                       readOnly ? null : (
                         <button type="button" className={styles.emptyBand}
                           onClick={() => openAdd(dayIdx, sec.id)}>
-                          Nothing planned
+                          Open
                         </button>
                       )
                     )}
