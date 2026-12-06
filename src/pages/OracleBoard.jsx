@@ -195,25 +195,38 @@ function DayPlanner({ places }) {
               </div>
               <div className={styles.rcDivider} />
               <svg className={styles.rcLanternSvg} viewBox="0 0 80 130" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* Handle arch */}
-                <path d="M40 10 C28 10 24 22 24 28" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none"/>
-                <path d="M40 10 C52 10 56 22 56 28" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none"/>
-                {/* Top cap */}
-                <path d="M20 28 L60 28 L56 36 L24 36 Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-                {/* Body frame */}
-                <rect x="20" y="36" width="40" height="58" rx="3" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-                {/* Side bars */}
-                <line x1="40" y1="36" x2="40" y2="94" stroke="currentColor" strokeWidth="0.75" strokeDasharray="3,4" opacity="0.4"/>
-                {/* Flame */}
-                <path d="M40 70 C37 63 34 58 36 52 C37.5 47 40 45 40 45 C40 45 42.5 47 44 52 C46 58 43 63 40 70Z"
-                  stroke="currentColor" strokeWidth="1.5" fill="none"/>
-                {/* Flame inner */}
-                <path d="M40 66 C38.5 62 37.5 59 38.5 55 C39 52.5 40 51 40 51 C40 51 41 52.5 41.5 55 C42.5 59 41.5 62 40 66Z"
-                  stroke="currentColor" strokeWidth="1" fill="none" opacity="0.5"/>
-                {/* Bottom cap */}
-                <path d="M20 94 L24 102 L56 102 L60 94" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-                {/* Base */}
-                <rect x="26" y="102" width="28" height="8" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+                <defs>
+                  <linearGradient id="rcFlame" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#fff3c4"/>
+                    <stop offset="0.45" stopColor="#f7c04a"/>
+                    <stop offset="1" stopColor="#e8722a"/>
+                  </linearGradient>
+                  <radialGradient id="rcGlow">
+                    <stop offset="0" stopColor="#f7c04a" stopOpacity="0.45"/>
+                    <stop offset="1" stopColor="#f7c04a" stopOpacity="0"/>
+                  </radialGradient>
+                </defs>
+                {/* French Quarter gas lamp hanging from a wall bracket */}
+                <g stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+                  {/* Bracket and hook */}
+                  <path d="M14 6 L40 6 M14 6 C14 12 18 14 22 12"/>
+                  <path d="M40 6 L40 15"/>
+                  <circle cx="40" cy="17" r="2"/>
+                  {/* Peaked roof and brim */}
+                  <path d="M24 31 L40 19 L56 31 Z"/>
+                  <rect x="19" y="31" width="42" height="4" rx="1"/>
+                  {/* Tapered glass body with panes */}
+                  <path d="M21 35 L59 35 L53 92 L27 92 Z"/>
+                  <path d="M34 35 L36.5 92 M46 35 L43.5 92" opacity="0.45" strokeWidth="1"/>
+                  {/* Bottom, neck and drop finial */}
+                  <path d="M24 92 L56 92 L50 100 L30 100 Z"/>
+                  <rect x="35" y="100" width="10" height="7" rx="1"/>
+                  <path d="M36 107 L44 107 L40 116 Z"/>
+                </g>
+                {/* Glowing flame */}
+                <circle cx="40" cy="67" r="22" fill="url(#rcGlow)"/>
+                <path d="M40 48 C42.8 57.6 48 64 48 72 C48 77.44 44.4 80 40 80 C35.6 80 32 77.44 32 72 C32 64 37.2 57.6 40 48Z" fill="url(#rcFlame)"/>
+                <path d="M40 61.44 C41.26 66.41 43.6 69.72 43.6 73.86 C43.6 76.68 41.98 78 40 78 C38.02 78 36.4 76.68 36.4 73.86 C36.4 69.72 38.74 66.41 40 61.44Z" fill="#fff6d8" opacity="0.85"/>
               </svg>
               <div className={styles.rcDivider} />
               <div className={styles.rcLabel}>
