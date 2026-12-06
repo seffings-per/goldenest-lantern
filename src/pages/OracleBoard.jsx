@@ -166,7 +166,7 @@ function DayPlanner({ places }) {
         <div className={styles.dpLeft}>
           <span className={styles.dpIcon}>🔮</span>
           <div className={styles.dayPlannerHeading}>
-            <span className={styles.dayPlannerTitle}>Consult the Oracle</span>
+            <span className={styles.dayPlannerTitle}>The Oracle</span>
             <span className={styles.dayPlannerSub}>Let the lantern decide your fate.</span>
           </div>
         </div>

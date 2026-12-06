@@ -15,7 +15,7 @@ const ANNOUNCEMENTS = [
       'The Journeys shows upcoming trips only; past and completed trips are under Archived trips at the bottom. Trip cards show the year, and trips are labeled correctly by their dates.',
       'The Haunts: tags are now called Essence. Essence, Ratings and Neighborhood filters stay folded until you tap them, with Near Me on the same row.',
       'The Haunts: the map view appears once you pick a neighborhood. The place count is gone.',
-      'Consult the Oracle: Read the Cards comes first. Use − / + to pick 1–13 stops, and one Where dropdown with Near Me (within 1 mile) as the default and neighborhoods A–Z. If nothing is nearby, it opens the dropdown for you.',
+      'The Oracle: Read the Cards comes first. Use − / + to pick 1–13 stops, and one Where dropdown with Near Me (within 1 mile) as the default and neighborhoods A–Z. If nothing is nearby, it opens the dropdown for you.',
       'Spirit Board: sun under YES, moon under NO.',
       'What’s New is now Updates, here under the Spirit Board.',
       'Cleaner, simpler font throughout the app, a “Crescent City Guide” sub-heading, and simpler page cards with ✨ on the Oracle.',
