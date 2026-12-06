@@ -9,6 +9,7 @@ import LanternIcon from './components/LanternIcon';
 import OracleBoard from './pages/OracleBoard';
 import Places from './pages/Places';
 import Trips from './pages/Trips';
+import TripSummary from './pages/TripSummary';
 
 export default function App() {
   const { user } = useAuth();
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/places/:placeId"  element={<Places />} />
         <Route path="/trips"         element={<Trips />} />
         <Route path="/trips/:tripId" element={<Trips />} />
+        <Route path="/trips/:tripId/summary" element={<TripSummary />} />
         <Route path="*"        element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

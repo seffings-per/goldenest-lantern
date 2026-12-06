@@ -12,7 +12,7 @@ const SECTIONS = [
 const STATUS_RANK = { must_go: 10, want_to_try: 9, loved: 8, tried_liked: 5, meh: 1 };
 
 // Build one day object per date in the trip range, keeping any existing day data.
-function buildDays(trip) {
+export function buildDays(trip) {
   const existing = trip.itinerary || [];
   if (!trip.startDate || !trip.endDate) return existing;
   const start = new Date(trip.startDate + 'T12:00:00');

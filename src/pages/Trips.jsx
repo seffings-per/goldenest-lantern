@@ -340,6 +340,8 @@ export default function Trips() {
                 </span>
                 <div className={styles.headerActions}>
                   <button type="button" className={styles.editTripBtn}
+                    onClick={() => navigate(`/trips/${viewing.id}/summary`)}>📜 Summary</button>
+                  <button type="button" className={styles.editTripBtn}
                     onClick={() => openEdit(viewing)}>✎ Edit Trip</button>
                   <button className={styles.closeBtn} onClick={closeTrip} aria-label="Close trip">✕</button>
                 </div>

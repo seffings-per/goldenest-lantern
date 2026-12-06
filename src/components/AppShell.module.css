@@ -596,3 +596,8 @@
   /* Hide lantern icon on very small screens to give title room */
   .brandLantern { display: none; }
 }
+
+/* Hide app chrome when printing (e.g. the trip summary one-pager) */
+@media print {
+  .header { display: none !important; }
+}

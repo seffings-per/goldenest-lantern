@@ -1,0 +1,72 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius, 10px);
+  overflow: hidden;
+  border: 1px solid rgba(201,168,76,0.3);
+  background: #f3efe6;
+}
+.map { width: 100%; height: 100%; }
+
+.loading, .empty {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-dim); font-size: 0.82rem; text-align: center;
+}
+.loading { position: absolute; inset: 0; z-index: 1; background: #f3efe6; color: #8a8170; }
+.empty {
+  min-height: 120px; height: 100%;
+  border: 1px dashed rgba(201,168,76,0.3); border-radius: var(--radius, 10px);
+  padding: 0.75rem;
+}
+
+.missing {
+  position: absolute; left: 0.5rem; bottom: 0.5rem;
+  background: rgba(255,255,255,0.9); color: #6b6457;
+  font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 999px;
+}
+
+/* Labeled pin: "☀️ Brennan's" pill with a pointer at the exact spot */
+.pin {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 7px - var(--lift, 0px)));
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+  background: #fff;
+  border: 2px solid var(--pc, #c9a84c);
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 12px; font-weight: 600; color: #2a2238;
+  pointer-events: auto;
+}
+.pin::after {
+  content: '';
+  position: absolute; left: 50%; bottom: -8px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--pc, #c9a84c);
+  border-bottom: 0;
+}
+.pinIcon { font-size: 14px; line-height: 1; }
+.pinName { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+
+.morning   { --pc: #f5a623; }
+.afternoon { --pc: #4a90d9; }
+.evening   { --pc: #7b5ea7; }
+
+/* Stacked label: a thin leader line runs down to the exact spot */
+.lifted::after {
+  border: none;
+  width: 2px; height: calc(var(--lift, 0px) + 7px);
+  bottom: calc(-1 * (var(--lift, 0px) + 7px));
+  background: var(--pc, #c9a84c);
+}
+.lifted::before {
+  content: '';
+  position: absolute; left: 50%;
+  bottom: calc(-1 * (var(--lift, 0px) + 10px));
+  width: 7px; height: 7px; border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--pc, #c9a84c); border: 1.5px solid #fff;
+}

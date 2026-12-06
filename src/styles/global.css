@@ -323,3 +323,7 @@ h4, h5, h6 { font-family: var(--font-heading); font-weight: 500; }
   .modal { padding: 1.25rem; }
   .check-grid { grid-template-columns: 1fr 1fr; }
 }
+
+@media print {
+  body { background: #fff !important; color: #222; }
+}
