@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { slotSection, parseTime, generateItinerary } from '../../lib/itinerary';
+import { slotSection, parseTime } from '../../lib/itinerary';
 import DayMap from './DayMap';
 import styles from './TripPlanner.module.css';
 
@@ -55,7 +55,6 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
   const [query,    setQuery]    = useState('');
   const [selected, setSelected] = useState(null);   // { dayIdx, origIdx }
   const [maps,     setMaps]     = useState(new Set());
-  const [busy,     setBusy]     = useState(false);
 
   const placeById = useMemo(() => Object.fromEntries(places.map(p => [p.id, p])), [places]);
   const nameOf = (s) => (s.placeId && s.placeId !== '__custom__' ? placeById[s.placeId]?.name : null) || s.placeName || '—';
@@ -120,12 +119,6 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
     save(days.map((d, i) => i === dayIdx ? { ...d, notes: val } : d));
   };
 
-  const fillEmpty = async () => {
-    setBusy(true);
-    try { await save(generateItinerary(places, { ...trip, itinerary: days })); }
-    finally { setBusy(false); }
-  };
-
   if (!days.length) {
     return (
       <div className={styles.noDates}>
@@ -134,19 +127,8 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
     );
   }
 
-  const hasSuggested = days.some(d => d.slots.some(s => s.suggested));
-
   return (
     <div className={`${styles.planner} ${renderAside ? styles.rows : ''}`}>
-      {!readOnly && (
-        <div className={styles.toolbar}>
-          <span className={styles.hint}>Tap + to add · tap an activity to move or remove it</span>
-          <button type="button" className={styles.fillBtn} onClick={fillEmpty} disabled={busy}>
-            {busy ? '…' : hasSuggested ? '✨ Refresh suggestions' : '✨ Fill empty spots'}
-          </button>
-        </div>
-      )}
-
       <div className={styles.grid}>
         {days.map((day, dayIdx) => {
           const withIdx = day.slots.map((slot, origIdx) => ({ slot, origIdx }));
