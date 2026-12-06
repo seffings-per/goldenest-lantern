@@ -42,6 +42,7 @@ export default function Trips() {
   const navigate = useNavigate();
   const [trips,  setTrips]   = useState([]);
   const [places, setPlaces]  = useState([]);
+  const [showArchive, setShowArchive] = useState(false);
   const [loading, setLoading]= useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing,  setEditing]  = useState(null);
@@ -196,6 +197,8 @@ export default function Trips() {
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
   const completed = trips.filter(t => t.status === 'completed')
     .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
+  const archive = [...archived, ...completed]
+    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
 
   const fmtDate = (d) => d
     ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' })
@@ -249,70 +252,57 @@ export default function Trips() {
         </div>
       ) : (
         <>
-          {upcoming.length > 0 && (
-            <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                <span>🌙</span> Upcoming
-              </h2>
-              <div className={styles.grid}>
-                {upcoming.map((trip, i) => (
-                  <div key={trip.id} style={{ animationDelay:`${i*40}ms` }} className={styles.cardWrap}>
-                    <TripCard trip={trip} onClick={() => openTrip(trip)} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {archived.length > 0 && (
-            <section className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                <span>🗂</span> Archived
-              </h2>
-              <div className={styles.grid}>
-                {archived.map((trip, i) => (
-                  <div key={trip.id} style={{ animationDelay:`${i*40}ms` }} className={styles.cardWrap}>
-                    <TripCard trip={trip} onClick={() => openTrip(trip)} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {completed.length > 0 && (() => {
-            const lastTrip = completed[0];
-            return (
-              <section className={styles.section}>
-                <h2 className={styles.sectionTitle}>
-                  <span>⭐</span> Past Journeys
-                </h2>
-                {lastTrip.log?.length > 0 && (
-                  <div className={styles.recapCard} onClick={() => openTrip(lastTrip)}>
-                    <div className={styles.recapLabel}>
-                      <span className={styles.recapIcon}>⭐</span>
-                      <span className={styles.recapTitle}>Last Time: {lastTrip.label}</span>
-                    </div>
-                    <div className={styles.recapChips}>
-                      {lastTrip.log.map((entry, i) => (
-                        <div key={i} className={styles.recapChip}>
-                          <span className={styles.recapChipName}>{entry.placeName}</span>
-                          {entry.rating && <span className={styles.recapChipRating}>{STATUS_META[entry.rating]?.icon}</span>}
-                        </div>
-                      ))}
-                    </div>
-                    <span className={styles.recapLink}>See full trip log ✦</span>
-                  </div>
-                )}
-                <div className={styles.grid}>
-                  {completed.map((trip, i) => (
-                    <div key={trip.id} style={{ animationDelay:`${i*40}ms` }} className={styles.cardWrap}>
-                      <TripCard trip={trip} onClick={() => openTrip(trip)} />
-                    </div>
-                  ))}
+          {upcoming.length > 0 ? (
+            <div className={`${styles.grid} ${styles.section}`}>
+              {upcoming.map((trip, i) => (
+                <div key={trip.id} style={{ animationDelay:`${i*40}ms` }} className={styles.cardWrap}>
+                  <TripCard trip={trip} onClick={() => openTrip(trip)} />
                 </div>
-              </section>
-            );
-          })()}
+              ))}
+            </div>
+          ) : (
+            <p className={styles.noUpcoming}>No journeys on the horizon yet.</p>
+          )}
+
+          {archive.length > 0 && (
+            <section className={styles.section}>
+              <button type="button" className={styles.archiveToggle}
+                aria-expanded={showArchive}
+                onClick={() => setShowArchive(v => !v)}>
+                🗂 Archived trips <span className={styles.archiveCount}>{archive.length}</span>
+                <span className={styles.archiveCaret}>{showArchive ? '▴' : '▾'}</span>
+              </button>
+
+              {showArchive && (
+                <>
+                  {completed[0]?.log?.length > 0 && (
+                    <div className={styles.recapCard} onClick={() => openTrip(completed[0])}>
+                      <div className={styles.recapLabel}>
+                        <span className={styles.recapIcon}>⭐</span>
+                        <span className={styles.recapTitle}>Last Time: {completed[0].label}</span>
+                      </div>
+                      <div className={styles.recapChips}>
+                        {completed[0].log.map((entry, i) => (
+                          <div key={i} className={styles.recapChip}>
+                            <span className={styles.recapChipName}>{entry.placeName}</span>
+                            {entry.rating && <span className={styles.recapChipRating}>{STATUS_META[entry.rating]?.icon}</span>}
+                          </div>
+                        ))}
+                      </div>
+                      <span className={styles.recapLink}>See full trip log ✦</span>
+                    </div>
+                  )}
+                  <div className={styles.grid}>
+                    {archive.map((trip, i) => (
+                      <div key={trip.id} style={{ animationDelay:`${i*40}ms` }} className={styles.cardWrap}>
+                        <TripCard trip={trip} onClick={() => openTrip(trip)} />
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
         </>
       )}
 

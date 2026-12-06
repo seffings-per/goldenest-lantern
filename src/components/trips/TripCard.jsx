@@ -27,9 +27,11 @@ export default function TripCard({ trip, onClick }) {
         <span className={styles.glyph}>✦</span>
       </div>
 
-      <div className={styles.statusBadge}>
-        {PHASE_LABEL[phase]}
-      </div>
+      {phase !== 'upcoming' && (
+        <div className={styles.statusBadge}>
+          {PHASE_LABEL[phase]}
+        </div>
+      )}
 
       <h3 className={styles.name}>{trip.label}</h3>
 
