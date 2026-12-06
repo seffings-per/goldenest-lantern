@@ -2,9 +2,15 @@ import styles from './TripCard.module.css';
 import { tripPhase, PHASE_LABEL } from '../../lib/tripStatus';
 
 export default function TripCard({ trip, onClick }) {
-  const fmtDate = (d) => d
-    ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' })
+  const fmtDate = (d, withYear) => d
+    ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', ...(withYear && { year:'numeric' }) })
     : '';
+  // Year shown once at the end when both dates share it, otherwise after each date
+  const hasRange = trip.startDate && trip.endDate && trip.endDate !== trip.startDate;
+  const sameYear = hasRange && trip.startDate.slice(0, 4) === trip.endDate.slice(0, 4);
+  const dateText = hasRange
+    ? `${fmtDate(trip.startDate, !sameYear)} — ${fmtDate(trip.endDate, true)}`
+    : fmtDate(trip.startDate || trip.endDate, true);
 
   const totalStops = trip.itinerary?.reduce((acc, d) => acc + (d.slots?.length || 0), 0) || 0;
   const phase = tripPhase(trip);
@@ -28,10 +34,7 @@ export default function TripCard({ trip, onClick }) {
       <h3 className={styles.name}>{trip.label}</h3>
 
       {(trip.startDate || trip.endDate) && (
-        <p className={styles.dates}>
-          {fmtDate(trip.startDate)}
-          {trip.endDate && trip.endDate !== trip.startDate && ` — ${fmtDate(trip.endDate)}`}
-        </p>
+        <p className={styles.dates}>{dateText}</p>
       )}
 
       {trip.vibe && <p className={styles.vibe}>✦ {trip.vibe}</p>}

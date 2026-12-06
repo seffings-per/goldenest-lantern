@@ -85,30 +85,6 @@
   to{opacity:1;transform:translateY(0)}
 }
 
-.viewToggle {
-  display: flex;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(201,168,76,0.2);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.viewBtn {
-  background: transparent;
-  border: none;
-  padding: 0.45rem 0.85rem;
-  font-family: var(--font-heading);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.viewBtn:hover { color: var(--gold-light); }
-.viewBtnActive {
-  background: rgba(201,168,76,0.15);
-  color: var(--gold);
-}
-
 .loading {
   display:flex; flex-direction:column; align-items:center;
   gap:1rem; padding:4rem; color:var(--text-muted);

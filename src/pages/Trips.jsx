@@ -15,7 +15,6 @@ const SECTIONS = [
 ];
 import TripCard from '../components/trips/TripCard';
 import TripForm from '../components/trips/TripForm';
-import TripCalendar from '../components/trips/TripCalendar';
 import TripPlanner from '../components/trips/TripPlanner';
 import styles from './Trips.module.css';
 
@@ -63,7 +62,6 @@ export default function Trips() {
   const [expandedSlot, setExpandedSlot]     = useState(null);
   const [expandedAccs, setExpandedAccs]         = useState(new Set());
   const [travelTimesOpen, setTravelTimesOpen]   = useState(false);
-  const [viewMode,     setViewMode]         = useState('list');
 
   const load = async () => {
     setLoading(true);
@@ -230,21 +228,8 @@ export default function Trips() {
         <div className={styles.titleRow}>
           <div>
             <h1 className={styles.pageTitle}>The Journeys</h1>
-            <p className={styles.pageSub}>
-              {upcoming.length} upcoming{archived.length > 0 ? ` · ${archived.length} archived` : ''} · {completed.length} completed
-            </p>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <div className={styles.viewToggle}>
-              <button
-                className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
-                onClick={() => setViewMode('list')}
-              >☰ List</button>
-              <button
-                className={`${styles.viewBtn} ${viewMode === 'calendar' ? styles.viewBtnActive : ''}`}
-                onClick={() => setViewMode('calendar')}
-              >📅 Calendar</button>
-            </div>
             <button className="btn btn-gold"
               onClick={() => { setEditing(null); setShowForm(true); }}>
               ✦ Plan Trip
@@ -255,8 +240,6 @@ export default function Trips() {
 
       {loading ? (
         <div className={styles.loading}><span>🌙</span><p>Charting the course…</p></div>
-      ) : viewMode === 'calendar' ? (
-        <TripCalendar trips={trips} onTripClick={openTrip} workspaceId={workspaceId} />
       ) : trips.length === 0 ? (
         <div className={styles.empty}>
           <span className={styles.emptyIcon}>🌙</span>
