@@ -77,7 +77,13 @@ export default function Places() {
     setViewing(place);
     navigate(`/places/${place.id}`);
   };
-  const closePlace = () => { setViewing(null); navigate('/places'); };
+  // Opened from somewhere else (e.g. a trip)? Go back there, to the same scroll spot.
+  const closePlace = () => {
+    setViewing(null);
+    const back = location.state?.returnTo;
+    if (back?.path) navigate(back.path, { state: { scrollY: back.scrollY } });
+    else navigate('/places');
+  };
 
   // Restore from URL or navigation state once places are loaded
   useEffect(() => {

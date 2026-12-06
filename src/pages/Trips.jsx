@@ -558,7 +558,7 @@ export default function Trips() {
                   trip={viewing}
                   places={places}
                   readOnly={viewing.status === 'completed'}
-                  onOpenPlace={id => navigate(`/places/${id}`)}
+                  onOpenPlace={id => navigate(`/places/${id}`, { state: { returnTo: { path: location.pathname, scrollY: window.scrollY } } })}
                   onChange={handleItineraryChange}
                 />
               </div>

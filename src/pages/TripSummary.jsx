@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { getTrips, getPlacesWithViews, updateTrip } from '../lib/db';
 import { slotSection, parseTime } from '../lib/itinerary';
@@ -19,6 +19,7 @@ export default function TripSummary() {
   const { workspaceId } = useWorkspace();
   const { tripId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [trip,     setTrip]     = useState(null);
   const [places,   setPlaces]   = useState([]);
   const [loading,  setLoading]  = useState(true);
@@ -35,6 +36,12 @@ export default function TripSummary() {
     })();
     return () => { cancelled = true; };
   }, [workspaceId, tripId]);
+
+  // Coming back from a place's details: return to the same scroll spot
+  useEffect(() => {
+    const y = location.state?.scrollY;
+    if (!loading && y) requestAnimationFrame(() => window.scrollTo({ top: y }));
+  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const placeById = useMemo(() => Object.fromEntries(places.map(p => [p.id, p])), [places]);
 
@@ -149,7 +156,7 @@ export default function TripSummary() {
           places={places}
           readOnly={readOnly}
           onChange={saveItinerary}
-          onOpenPlace={id => navigate(`/places/${id}`)}
+          onOpenPlace={id => navigate(`/places/${id}`, { state: { returnTo: { path: location.pathname, scrollY: window.scrollY } } })}
           renderAside={(day) => <SummaryMap pins={pinsFor(day)} />}
         />
       </article>
