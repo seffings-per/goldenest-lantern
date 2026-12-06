@@ -266,7 +266,7 @@ function DayPlanner({ places }) {
 
           {notNear && (
             <p className={styles.dpPinkMsg} role="alert">
-              It appears you are not near any haunts yet. Please pick a neighborhood.
+              It appears you are not near any haunts yet. Please use the dropdown to pick a neighborhood.
             </p>
           )}
           {emptyHood && (
