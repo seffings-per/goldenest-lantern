@@ -256,7 +256,7 @@ function DayPlanner({ places }) {
             <div className={styles.dpOptPanel}>
               <label className={styles.dpLabel} htmlFor="oracle-where">Where?</label>
               <select id="oracle-where" ref={whereRef}
-                className={`form-select ${styles.dpSelect} ${notNear ? styles.dpSelectAlert : ''}`} value={where}
+                className={`form-select ${styles.dpSelect} ${styles.dpWhereSelect} ${notNear ? styles.dpSelectAlert : ''}`} value={where}
                 onChange={e => { setWhere(e.target.value); setReading(null); setNotNear(false); setEmptyHood(''); }}>
                 <option value="near">📍 Near Me (within 1 mile)</option>
                 {HOOD_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}

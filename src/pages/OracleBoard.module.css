@@ -1305,3 +1305,16 @@
   margin:0;
 }
 .readCardsBusy { opacity:0.75; cursor:progress; }
+/* Where dropdown: wide enough to read "📍 Near Me (within 1 mile)" in full */
+.dpOptPanel .dpWhereSelect { width:100%; max-width:20rem; min-width:16rem; flex:1 1 16rem; }
+@media (max-width: 500px) {
+  .dpOptPanel .dpWhereSelect { min-width:0; max-width:none; flex-basis:100%; }
+}
+.dpOptPanel { width:100%; max-width:26rem; align-self:center; box-sizing:border-box; }
+@media (max-width: 500px) {
+  /* drop the inner frame on phones so the dropdown gets the full width */
+  .dpOptPanel { padding:0.25rem 0; border:none; background:none; }
+}
+@media (max-width: 500px) {
+  .dpOptPanel { margin:0 -0.75rem; width:calc(100% + 1.5rem); max-width:none; }
+}
