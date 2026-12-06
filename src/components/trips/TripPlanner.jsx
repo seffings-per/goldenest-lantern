@@ -154,7 +154,6 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
               <div className={styles.dayMain}>
               <div className={styles.dayHead}>
                 <span className={styles.dayDate}>{fmtDay(day.date)}</span>
-                <span className={styles.dayNum}>Day {day.day}</span>
                 {hasPins && !renderAside && (
                   <button type="button" className={styles.mapBtn}
                     onClick={() => setMaps(prev => {
@@ -243,7 +242,7 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                                 {days.map((d, di) => SECTIONS.map(s => (
                                   (di === dayIdx && s.id === sec.id) ? null : (
                                     <option key={`${di}|${s.id}`} value={`${di}|${s.id}`}>
-                                      Day {d.day} · {s.label}
+                                      {fmtDay(d.date)} · {s.label}
                                     </option>
                                   )
                                 )))}

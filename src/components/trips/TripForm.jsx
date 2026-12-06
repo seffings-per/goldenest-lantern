@@ -528,7 +528,7 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose, f
                           {form.itinerary.map((d, dj) =>
                             SECTIONS.map(s => (
                               <option key={`${dj}__${s.id}`} value={`${dj}__${s.id}`}>
-                                Day {d.day} — {s.label}
+                                {fmtDate(d.date)} — {s.label}
                               </option>
                             ))
                           )}
@@ -544,7 +544,6 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose, f
               {form.itinerary.map((day, di) => (
                 <div key={day.date} className={styles.dayBlock} ref={el => setDayRef(el, di)}>
                   <div className={styles.dayHeader}>
-                    <span className={styles.dayNum}>Day {day.day}</span>
                     <span className={styles.dayDate}>{fmtDate(day.date)}</span>
                   </div>
 
@@ -615,7 +614,7 @@ export default function TripForm({ initial = {}, places = [], onSave, onClose, f
                                 {form.itinerary.map((d, dj) =>
                                   SECTIONS.map(s => (
                                     <option key={`${dj}__${s.id}`} value={`${dj}__${s.id}`}>
-                                      Day {d.day} — {s.label}
+                                      {fmtDate(d.date)} — {s.label}
                                     </option>
                                   ))
                                 )}
