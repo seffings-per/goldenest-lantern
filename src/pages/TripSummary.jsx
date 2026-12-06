@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { getTrips, getPlacesWithViews, updateTrip } from '../lib/db';
+import { STATUS_META } from '../lib/constants';
 import { slotSection, parseTime } from '../lib/itinerary';
 import TripPlanner from '../components/trips/TripPlanner';
 import TripForm from '../components/trips/TripForm';
@@ -94,7 +95,6 @@ export default function TripSummary() {
     ? `${fmtLong(trip.startDate)}${trip.endDate && trip.endDate !== trip.startDate ? ` – ${fmtLong(trip.endDate)}` : ''}${sameYear ? `, ${fmtYear(trip.startDate)}` : ''}`
     : '';
 
-  const openDetails = () => navigate(`/trips/${trip.id}`);
 
   return (
     <div className={styles.page}>
@@ -103,10 +103,6 @@ export default function TripSummary() {
           ← Trips
         </button>
         <div className={styles.toolRight}>
-          <button type="button" className={styles.toolBtn} onClick={openDetails}
-            title="Accommodation dates, travel times and trip log">
-            ⚙ Details
-          </button>
           {workspaces.length > 1 && (
             <button type="button" className={styles.toolBtn} onClick={() => setCopying(true)}
               title="Copy this trip to another Lantern">
@@ -136,7 +132,7 @@ export default function TripSummary() {
           </button>
 
           <button type="button" className={`${styles.editable} ${styles.staysBtn}`} disabled={readOnly}
-            onClick={openDetails} title={readOnly ? undefined : 'Edit where you’re staying'}>
+            onClick={() => setEditing(true)} title={readOnly ? undefined : 'Edit where you’re staying and travel times'}>
             {stays.length > 0 ? (
               <ul className={styles.stays}>
                 {stays.map((a, i) => (
@@ -158,6 +154,32 @@ export default function TripSummary() {
           </button>
         </header>
 
+        {(trip.notes || trip.wishlist?.length > 0) && (
+          <section className={styles.extras}>
+            {trip.notes && (
+              <button type="button" className={styles.editable} disabled={readOnly}
+                onClick={() => setEditing(true)} title={readOnly ? undefined : 'Edit trip notes'}>
+                <p className={styles.extraLabel}>Notes</p>
+                <p className={styles.notesText}>{trip.notes}</p>
+              </button>
+            )}
+            {trip.wishlist?.length > 0 && (
+              <button type="button" className={styles.editable} disabled={readOnly}
+                onClick={() => setEditing(true)} title={readOnly ? undefined : 'Edit places & ideas'}>
+                <p className={styles.extraLabel}>Places &amp; Ideas</p>
+                <ul className={styles.ideas}>
+                  {trip.wishlist.map((item, i) => (
+                    <li key={i} className={styles.idea}>
+                      <span className={styles.ideaName}>{item.placeName || '(unnamed place)'}</span>
+                      {item.notes && <span className={styles.ideaNotes}>{item.notes}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </button>
+            )}
+          </section>
+        )}
+
         {/* ── Days: editable plan (left) + map (right) ── */}
         <TripPlanner
           trip={trip}
@@ -167,6 +189,25 @@ export default function TripSummary() {
           onOpenPlace={id => navigate(`/places/${id}`, { state: { returnTo: { path: location.pathname, scrollY: window.scrollY } } })}
           renderAside={(day) => <SummaryMap pins={pinsFor(day)} />}
         />
+
+        {trip.log?.length > 0 && (
+          <section className={styles.extras}>
+            <p className={styles.extraLabel}>What We Did</p>
+            <ul className={styles.ideas}>
+              {trip.log.map((entry, i) => (
+                <li key={i} className={styles.idea}>
+                  <span className={styles.ideaName}>{entry.placeName}</span>
+                  {entry.rating && (
+                    <span className={styles.logRating}>
+                      {STATUS_META[entry.rating]?.icon} {STATUS_META[entry.rating]?.label}
+                    </span>
+                  )}
+                  {entry.notes && <span className={styles.ideaNotes}>{entry.notes}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </article>
 
       {copying && <CopyTripDialog trip={trip} onClose={() => setCopying(false)} />}

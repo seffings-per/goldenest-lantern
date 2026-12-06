@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { useWorkspace } from './context/WorkspaceContext';
 import Login from './pages/Login';
@@ -37,7 +37,7 @@ export default function App() {
         <Route path="/places"           element={<Places />} />
         <Route path="/places/:placeId"  element={<Places />} />
         <Route path="/trips"         element={<Trips />} />
-        <Route path="/trips/:tripId" element={<Trips />} />
+        <Route path="/trips/:tripId" element={<TripRedirect />} />
         <Route path="/trips/:tripId/summary" element={<TripSummary />} />
         <Route path="*"        element={<Navigate to="/" replace />} />
       </Routes>
@@ -66,4 +66,10 @@ function AppLoading() {
       `}</style>
     </div>
   );
+}
+
+// Old trip links (/trips/:id) now open the trip page
+function TripRedirect() {
+  const { tripId } = useParams();
+  return <Navigate to={`/trips/${tripId}/summary`} replace />;
 }
