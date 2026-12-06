@@ -335,6 +335,16 @@ export async function updateTrip(wsId, id, data) {
   });
 }
 
+// Duplicate a trip into another Lantern (workspace). Places are global, so the
+// itinerary's place links work there too; that Lantern's own ratings apply.
+export async function copyTripToWorkspace(trip, toWsId) {
+  const { id, createdAt, updatedAt, ...data } = trip; // eslint-disable-line no-unused-vars
+  return addDoc(wsCol(toWsId, 'trips'), {
+    ...data,
+    createdAt: serverTimestamp(),
+  });
+}
+
 export async function deleteTrip(wsId, id) {
   return deleteDoc(wsDoc(wsId, 'trips', id));
 }

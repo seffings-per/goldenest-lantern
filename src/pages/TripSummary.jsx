@@ -6,6 +6,7 @@ import { slotSection, parseTime } from '../lib/itinerary';
 import TripPlanner from '../components/trips/TripPlanner';
 import TripForm from '../components/trips/TripForm';
 import SummaryMap from '../components/trips/SummaryMap';
+import CopyTripDialog from '../components/trips/CopyTripDialog';
 import styles from './TripSummary.module.css';
 
 const SECTION_ORDER = ['morning', 'afternoon', 'evening'];
@@ -16,7 +17,7 @@ const fmtYear  = (d) => d ? new Date(d + 'T12:00:00').getFullYear() : '';
 
 // The trip's default view: overview + editable day-by-day plan with a map per day.
 export default function TripSummary() {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId, workspaces } = useWorkspace();
   const { tripId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -24,6 +25,7 @@ export default function TripSummary() {
   const [places,   setPlaces]   = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [editing,  setEditing]  = useState(false);
+  const [copying,  setCopying]  = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +107,12 @@ export default function TripSummary() {
             title="Accommodation dates, travel times and trip log">
             ⚙ Details
           </button>
+          {workspaces.length > 1 && (
+            <button type="button" className={styles.toolBtn} onClick={() => setCopying(true)}
+              title="Copy this trip to another Lantern">
+              ⧉ Copy
+            </button>
+          )}
           <button type="button" className={styles.toolBtn} onClick={() => window.print()}
             aria-label="Print or save as PDF" title="Print / Save PDF">
             🖨
@@ -160,6 +168,8 @@ export default function TripSummary() {
           renderAside={(day) => <SummaryMap pins={pinsFor(day)} />}
         />
       </article>
+
+      {copying && <CopyTripDialog trip={trip} onClose={() => setCopying(false)} />}
 
       {editing && (
         <TripForm
