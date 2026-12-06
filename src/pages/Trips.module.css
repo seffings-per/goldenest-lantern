@@ -674,3 +674,20 @@
   .detailFooter { flex-wrap:wrap; }
   .detailFooter > div { flex:1; justify-content:flex-end; }
 }
+
+/* ── Trip detail header: status + actions on one line, title/dates full width ── */
+.detailHeader { flex-direction:column; align-items:stretch; gap:0.35rem; }
+.detailTopRow { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; }
+.detailTopRow .detailStatus { margin-bottom:0; }
+.detailTitleBlock { min-width:0; }
+.detailTitleBlock .detailName { padding-right:0; overflow-wrap:anywhere; }
+
+/* ── Accommodations: search + remove on one row, no visible labels ── */
+.logAccMain { display:flex; align-items:center; gap:0.4rem; }
+.logAccSearch { flex:1; min-width:0; }
+.srOnly {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+.logAccMain .logAccRemove { font-size:0.95rem; padding:0.35rem 0.4rem; opacity:0.75; flex-shrink:0; }
+.logAccMain .logAccRemove:hover { opacity:1; }

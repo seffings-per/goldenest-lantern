@@ -113,3 +113,9 @@
   font-size: 0.78rem;
   color: var(--text-dim);
 }
+
+/* Let the filled row shrink to its container instead of overflowing */
+.filledWrap { min-width: 0; max-width: 100%; }
+.filledName { overflow-wrap: break-word; }
+.filledHood { white-space: normal; text-align: right; min-width: 0; }
+.clearBtn   { flex-shrink: 0; }

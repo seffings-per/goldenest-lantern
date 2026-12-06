@@ -334,10 +334,17 @@ export default function Trips() {
           <div className={styles.detail}>
 
             <div className={styles.detailHeader}>
-              <div>
+              <div className={styles.detailTopRow}>
                 <span className={styles.detailStatus}>
                   {PHASE_LABEL[tripPhase(viewing)]}
                 </span>
+                <div className={styles.headerActions}>
+                  <button type="button" className={styles.editTripBtn}
+                    onClick={() => openEdit(viewing)}>✎ Edit Trip</button>
+                  <button className={styles.closeBtn} onClick={closeTrip} aria-label="Close trip">✕</button>
+                </div>
+              </div>
+              <div className={styles.detailTitleBlock}>
                 <h2 className={styles.detailName}>{viewing.label}</h2>
                 {viewing.planningMode === 'month' && viewing.planMonth && !viewing.startDate && (
                   <p className={styles.detailDates}>
@@ -357,33 +364,24 @@ export default function Trips() {
                 )}
                 {viewing.vibe && <p className={styles.detailVibe}>✦ {viewing.vibe}</p>}
               </div>
-              <div className={styles.headerActions}>
-                <button type="button" className={styles.editTripBtn}
-                  onClick={() => openEdit(viewing)}>✎ Edit Trip</button>
-                <button className={styles.closeBtn} onClick={closeTrip}>✕</button>
-              </div>
             </div>
 
             <div className={styles.detailBody}>
 
-              {/* ── Logistics (always editable) ── */}
+              {/* ── Accommodations / logistics (always editable) ── */}
               <div className={styles.detailSection}>
-                <p className={styles.detailSectionLabel}>Logistics</p>
+                <p className={styles.detailSectionLabel}>Accommodations</p>
                 <div className={styles.logisticsForm}>
 
                   {(logisticsEdit.accommodations || []).map((acc, idx) => (
                     <div key={idx} className={styles.logAccEntry}>
-                      <div className={styles.logAccHeader}>
-                        <span className={styles.logAccLabel}>
-                          {(logisticsEdit.accommodations.length > 1) ? `Place ${idx + 1}` : '🏨 Accommodation'}
-                        </span>
-                        <button type="button" className={styles.logAccRemove}
-                          onClick={() => setLog('accommodations', logisticsEdit.accommodations.filter((_, i) => i !== idx))}>
-                          ✕
-                        </button>
-                      </div>
-                      <div className={styles.logField}>
-                        <label className={styles.logLabel}>Staying At</label>
+                      {/* Labels kept for screen readers only — hidden in the UI */}
+                      <span className={styles.srOnly}>
+                        {(logisticsEdit.accommodations.length > 1) ? `Place ${idx + 1}` : 'Accommodation'}
+                      </span>
+                      <div className={styles.logAccMain}>
+                        <label className={styles.srOnly}>Staying At</label>
+                        <div className={styles.logAccSearch}>
                         <AccommodationSearch
                           value={acc.name || ''}
                           neighborhood={acc.neighborhood || ''}
@@ -397,6 +395,12 @@ export default function Trips() {
                             i === idx ? { ...a, name: '', neighborhood: '' } : a
                           ))}
                         />
+                        </div>
+                        <button type="button" className={styles.logAccRemove}
+                          aria-label="Remove accommodation" title="Remove accommodation"
+                          onClick={() => setLog('accommodations', logisticsEdit.accommodations.filter((_, i) => i !== idx))}>
+                          🗑
+                        </button>
                       </div>
                       <div className={styles.logAccToggles}>
                         <button type="button" className={styles.logAccToggle}
