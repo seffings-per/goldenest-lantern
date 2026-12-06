@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="24" fill="#1a1a2e"/>
+  <rect width="120" height="120" rx="24" fill="#1f5fd6"/>
   <!-- cap -->
-  <rect x="38" y="14" width="44" height="14" rx="3" fill="#c05a00"/>
-  <path d="M42 10c0-3 2.5-6 6-6h24c3.5 0 6 3 6 6v4H42v-4Z" fill="#c05a00"/>
+  <rect x="38" y="14" width="44" height="14" rx="3" fill="#e8ad12"/>
+  <path d="M42 10c0-3 2.5-6 6-6h24c3.5 0 6 3 6 6v4H42v-4Z" fill="#e8ad12"/>
   <!-- body -->
-  <path d="M28 30c0-8 6.5-16 16-16h32c9.5 0 16 8 16 16v68c0 8-6.5 14-16 14H44c-9.5 0-16-6-16-14V30Z" fill="#FF8C0044" stroke="#e06800" stroke-width="5"/>
+  <path d="M28 30c0-8 6.5-16 16-16h32c9.5 0 16 8 16 16v68c0 8-6.5 14-16 14H44c-9.5 0-16-6-16-14V30Z" fill="#163f94" stroke="#ffc928" stroke-width="5"/>
   <!-- horizontal bar -->
-  <rect x="38" y="90" width="44" height="8" rx="2" fill="#c05a00"/>
+  <rect x="38" y="90" width="44" height="8" rx="2" fill="#e8ad12"/>
   <!-- vertical bars -->
-  <rect x="42" y="38" width="5" height="54" rx="2" fill="#e06800"/>
-  <rect x="57.5" y="38" width="5" height="54" rx="2" fill="#e06800"/>
-  <rect x="73" y="38" width="5" height="54" rx="2" fill="#e06800"/>
+  <rect x="42" y="38" width="5" height="54" rx="2" fill="#ffc928"/>
+  <rect x="57.5" y="38" width="5" height="54" rx="2" fill="#ffc928"/>
+  <rect x="73" y="38" width="5" height="54" rx="2" fill="#ffc928"/>
   <!-- flame -->
-  <path d="M60 44C55 54 48 65 48 72C48 80 53 85 60 85C67 85 72 80 72 72C72 65 65 54 60 44Z" fill="#FFE81A"/>
+  <path d="M60 44C55 54 48 65 48 72C48 80 53 85 60 85C67 85 72 80 72 72C72 65 65 54 60 44Z" fill="#ff7a12"/>
   <!-- base -->
-  <rect x="38" y="102" width="44" height="8" rx="4" fill="#c05a00"/>
+  <rect x="38" y="102" width="44" height="8" rx="4" fill="#e8ad12"/>
 </svg>
