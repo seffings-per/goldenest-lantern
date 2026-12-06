@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import styles from './GhostLayer.module.css';
 
 // Misty spirits that drift across in a wavy path.
-// Shown while `active` is true (e.g. someone is writing on the Spirit Board).
+// Shown while `active` is true (the Spirit Board passes "on screen").
 
 const WISP = 'M25 2 C40 2 49 14 48 28 C47 40 40 46 36 52 C32 58 33 66 40 72 C30 72 22 66 21 58 C12 56 3 46 3 32 C3 14 12 2 25 2 Z';
 

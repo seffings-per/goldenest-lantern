@@ -337,7 +337,16 @@ function Planchette({ user }) {
   const [message,    setMessage]    = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent,       setSent]       = useState(false);
-  const [writing,    setWriting]    = useState(false); // cursor in the board → ghosts appear
+  // Ghosts drift across whenever the board is on screen (paused when scrolled away)
+  const boardRef = useRef(null);
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el || !('IntersectionObserver' in window)) { setOnScreen(true); return; }
+    const io = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const submit = async () => {
     if (!message.trim()) return;
@@ -355,8 +364,8 @@ function Planchette({ user }) {
   };
 
   return (
-    <div className={styles.planchette}>
-      <GhostLayer active={writing && !sent} />
+    <div className={styles.planchette} ref={boardRef}>
+      <GhostLayer active={onScreen} />
       <div className={styles.spiritBoard} aria-hidden="true">
         <div className={styles.sbTop}>
           <div className={styles.sbTopLeft}>
@@ -389,9 +398,7 @@ function Planchette({ user }) {
               rows={5}
               placeholder=""
               value={message}
-              onChange={e => { setMessage(e.target.value); setWriting(true); }}
-              onFocus={() => setWriting(true)}
-              onBlur={() => setWriting(false)}
+              onChange={e => setMessage(e.target.value)}
             />
             <button
               className={styles.planchetteSubmit}
