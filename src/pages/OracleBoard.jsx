@@ -8,6 +8,7 @@ import { CATEGORIES, NEIGHBORHOODS, STATUS_META, RATED_STATUSES } from '../lib/c
 import { distanceMiles } from '../lib/geo';
 import NavCards from '../components/NavCards';
 import LanternIcon from '../components/LanternIcon';
+import Updates from '../components/Updates';
 import styles from './OracleBoard.module.css';
 
 export default function OracleBoard() {
@@ -54,11 +55,13 @@ export default function OracleBoard() {
         <>
           <EmptyWelcome navigate={navigate} />
           <Planchette user={user} />
+          <Updates />
         </>
       ) : (
         <>
           <DayPlanner places={places} />
           <Planchette user={user} />
+          <Updates />
         </>
       )}
     </div>

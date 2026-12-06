@@ -1,0 +1,91 @@
+.linkRow { display:flex; justify-content:center; margin-top:1rem; }
+.link {
+  display:inline-flex; align-items:center; gap:0.45rem;
+  background:transparent; border:1px solid rgba(201,168,76,0.3); border-radius:999px;
+  color:var(--text-dim); cursor:pointer;
+  font-family:var(--font-heading); font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase;
+  padding:0.45rem 1.1rem;
+  transition:color 0.15s, border-color 0.15s;
+}
+.link:hover { color:var(--gold); border-color:var(--gold); }
+.dot {
+  width:7px; height:7px; border-radius:50%;
+  background:var(--rainbow-violet, #b48cff); flex-shrink:0;
+}
+
+.wnOverlay {
+  position: fixed; inset: 0;
+  background: rgba(1,9,34,0.72);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.wnModal {
+  background: rgba(8,34,84,0.97);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 40px rgba(107,91,255,0.2), 0 24px 64px rgba(0,0,0,0.7);
+  width: 100%; max-width: 540px;
+  max-height: 82vh;
+  display: flex; flex-direction: column;
+  animation: wnIn 0.22s ease;
+}
+@keyframes wnIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.wnHeader {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.1rem 1.4rem;
+  border-bottom: 1px solid rgba(201,168,76,0.15);
+  flex-shrink: 0;
+}
+.wnTitle {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.wnClose {
+  background: transparent; border: none;
+  color: var(--text-dim); font-size: 1rem;
+  cursor: pointer; padding: 0.2rem 0.4rem;
+  border-radius: 4px; transition: color 0.15s;
+}
+.wnClose:hover { color: var(--text-main); }
+.wnBody {
+  overflow-y: auto; padding: 1.25rem 1.4rem;
+  display: flex; flex-direction: column; gap: 1.75rem;
+}
+.wnEntry {}
+.wnDate {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgba(201,168,76,0.2);
+}
+.wnList {
+  list-style: none;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  padding: 0; margin: 0;
+}
+.wnItem {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  padding-left: 1.1rem;
+  position: relative;
+}
+.wnItem::before {
+  content: '✦';
+  position: absolute; left: 0;
+  color: rgba(201,168,76,0.5);
+  font-size: 0.55rem;
+  top: 0.35em;
+}
