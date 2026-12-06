@@ -1277,3 +1277,31 @@
   .sbNumbers { font-size: 0.5rem; letter-spacing: 0.14em; }
   .sbGoodbye { font-size: 0.55rem; letter-spacing: 0.25em; }
 }
+
+/* ── Oracle options (collapsed toggles) ── */
+.dpOptToggles { display:flex; flex-wrap:wrap; justify-content:center; gap:0.5rem; }
+.dpOptToggle {
+  display:inline-flex; align-items:center; gap:0.4rem;
+  padding:0.4rem 0.9rem; border-radius:999px; cursor:pointer;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(201,168,76,0.3);
+  color:var(--text-dim);
+  font-family:var(--font-heading); font-size:0.72rem; letter-spacing:0.06em;
+  transition:border-color 0.15s, background 0.15s, color 0.15s;
+}
+.dpOptToggle:hover { border-color:var(--gold); color:var(--text-main); }
+.dpOptToggleOpen { border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,0.1); }
+.dpOptCaret { font-size:0.7rem; opacity:0.8; }
+.dpOptPanel {
+  display:flex; align-items:center; justify-content:center; gap:0.6rem; flex-wrap:wrap;
+  padding:0.6rem 0.75rem;
+  border:1px solid rgba(201,168,76,0.18); border-radius:var(--radius, 10px);
+  background:rgba(255,255,255,0.025);
+}
+.dpOptPanel .dpSelect { font-size:0.85rem; padding:0.4rem 0.7rem; min-width:0; max-width:100%; }
+.dpSelectAlert { border-color:#ff7eb6 !important; box-shadow:0 0 0 3px rgba(255,126,182,0.2); }
+.dpPinkMsg {
+  text-align:center; color:#ff8fc4; font-size:0.85rem; line-height:1.4;
+  margin:0;
+}
+.readCardsBusy { opacity:0.75; cursor:progress; }

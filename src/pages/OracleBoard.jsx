@@ -1,23 +1,14 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { getPlaces, getTrips, submitFeedback } from '../lib/db';
 import { useAuth } from '../context/AuthContext';
 import { useEffect } from 'react';
 import { CATEGORIES, NEIGHBORHOODS, STATUS_META, RATED_STATUSES } from '../lib/constants';
-import { distanceMiles, formatRadius } from '../lib/geo';
+import { distanceMiles } from '../lib/geo';
 import NavCards from '../components/NavCards';
-import LocationSearchInput from '../components/LocationSearchInput';
 import LanternIcon from '../components/LanternIcon';
 import styles from './OracleBoard.module.css';
-
-const RADIUS_PRESETS = [
-  { value: 0.25, label: '¼ mi' },
-  { value: 0.5,  label: '½ mi' },
-  { value: 1,    label: '1 mi' },
-  { value: 2,    label: '2 mi' },
-  { value: 5,    label: '5 mi' },
-];
 
 export default function OracleBoard() {
   const { workspaceId } = useWorkspace();
@@ -97,45 +88,73 @@ function pickDayPlaces(pool, count) {
   return picked;
 }
 
-function DayPlanner({ places }) {
-  const [open,       setOpen]       = useState(true);
-  const [count,      setCount]      = useState(3);
-  const [hood,       setHood]       = useState('all');
-  const [nearOn,     setNearOn]     = useState(false);
-  const [nearCenter, setNearCenter] = useState(null);
-  const [nearRadius, setNearRadius] = useState(1);
-  const [locating,   setLocating]   = useState(false);
-  const [locError,   setLocError]   = useState('');
-  const [reading,    setReading]    = useState(null);
+const NEAR_RADIUS_MI = 1;
+const STOP_OPTIONS = [3,4,5,6,7,8,9,10,11,12,13];
+const HOOD_OPTIONS = [
+  ...NEIGHBORHOODS.filter(n => n !== 'Other').sort((x, y) => x.localeCompare(y)),
+  ...(NEIGHBORHOODS.includes('Other') ? ['Other'] : []),
+];
 
-  const locateMe = () => {
-    setLocating(true); setLocError('');
-    if (!navigator.geolocation) { setLocating(false); setLocError('Location not supported.'); return; }
+// Ask the browser for the user's position (resolves null if unavailable/denied).
+function getPosition() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
-      pos => { setNearCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setLocating(false); },
-      ()  => { setLocating(false); setLocError('Could not detect location. Enter an address.'); },
-      { timeout: 8000 }
+      pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      ()  => resolve(null),
+      { timeout: 8000, maximumAge: 60000 }
     );
-  };
+  });
+}
 
-  const toggleNear = () => {
-    if (nearOn) { setNearOn(false); setNearCenter(null); setLocError(''); }
-    else        { setNearOn(true); setHood('all'); locateMe(); }
-  };
+function DayPlanner({ places }) {
+  const [open,      setOpen]      = useState(true);
+  const [count,     setCount]     = useState(3);
+  const [where,     setWhere]     = useState('near');   // 'near' | neighborhood name
+  const [openOpt,   setOpenOpt]   = useState(null);     // 'stops' | 'where' | null
+  const [locating,  setLocating]  = useState(false);
+  const [notNear,   setNotNear]   = useState(false);    // show pink "pick a neighborhood" message
+  const [emptyHood, setEmptyHood] = useState('');
+  const [reading,   setReading]   = useState(null);
+  const whereRef = useRef(null);
 
-  const pool = useMemo(() => {
-    let list = places.filter(p => p.status !== 'never_again');
-    if (!nearOn && hood !== 'all') list = list.filter(p => p.neighborhood === hood);
-    if (nearOn && nearCenter) {
-      list = list.filter(p => p.location?.lat &&
-        distanceMiles(nearCenter.lat, nearCenter.lng, p.location.lat, p.location.lng) <= nearRadius);
+  // When we can't find anything nearby, bring the neighborhood dropdown into view and focus it
+  useEffect(() => {
+    if (!notNear || openOpt !== 'where') return;
+    whereRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    whereRef.current?.focus({ preventScroll: true });
+  }, [notNear, openOpt]);
+
+  const available = useMemo(() => places.filter(p => p.status !== 'never_again'), [places]);
+
+  const generate = useCallback(async () => {
+    setEmptyHood('');
+    if (where === 'near') {
+      setLocating(true);
+      const here = await getPosition();
+      setLocating(false);
+      const nearby = here
+        ? available.filter(p => p.location?.lat &&
+            distanceMiles(here.lat, here.lng, p.location.lat, p.location.lng) <= NEAR_RADIUS_MI)
+        : [];
+      if (nearby.length === 0) {
+        setReading(null);
+        setNotNear(true);
+        setOpenOpt('where');
+        return;
+      }
+      setNotNear(false);
+      setReading(pickDayPlaces(nearby, count));
+      return;
     }
-    return list;
-  }, [places, hood, nearOn, nearCenter, nearRadius]);
+    const inHood = available.filter(p => p.neighborhood === where);
+    if (inHood.length === 0) { setReading(null); setEmptyHood(where); return; }
+    setNotNear(false);
+    setReading(pickDayPlaces(inHood, count));
+  }, [where, count, available]);
 
-  const generate = useCallback(() => {
-    setReading(pickDayPlaces(pool, count));
-  }, [pool, count]);
+  const toggleOpt = (id) => setOpenOpt(o => o === id ? null : id);
+  const whereLabel = where === 'near' ? '📍 Near Me' : `🏘 ${where}`;
 
   return (
     <div className={`${styles.panel} ${styles.panelMystic} ${styles.dayPlannerPanel}`}>
@@ -152,73 +171,13 @@ function DayPlanner({ places }) {
 
       {open && (
         <div className={styles.dayPlannerBody}>
-          {/* Stop count */}
-          <div className={styles.dpRow}>
-            <span className={styles.dpLabel}>How many stops?</span>
-            <div className={styles.dpChips}>
-              {[3,4,5,6,7,8,9,10,11,12,13].map(n => (
-                <button key={n}
-                  className={`${styles.dpChip} ${count === n ? styles.dpChipActive : ''}`}
-                  onClick={() => { setCount(n); setReading(null); }}>
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Neighborhood or near me */}
-          <div className={styles.dpRow}>
-            <span className={styles.dpLabel}>Where?</span>
-            <div className={styles.dpChips}>
-              <button
-                className={`${styles.dpChip} ${nearOn ? styles.dpChipActive : ''}`}
-                onClick={toggleNear}>
-                📍 {nearOn ? 'Near Me: ON' : 'Near Me'}
-              </button>
-              {!nearOn && (
-                <select className={`form-select ${styles.dpSelect}`} value={hood}
-                  onChange={e => { setHood(e.target.value); setReading(null); }}>
-                  <option value="all">Any Neighborhood</option>
-                  {NEIGHBORHOODS.map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
-              )}
-            </div>
-          </div>
-
-          {nearOn && (
-            <div className={styles.dpNearRow}>
-              <div className={styles.dpChips}>
-                {RADIUS_PRESETS.map(r => (
-                  <button key={r.value}
-                    className={`${styles.dpChip} ${nearRadius === r.value ? styles.dpChipActive : ''}`}
-                    onClick={() => { setNearRadius(r.value); setReading(null); }}>
-                    {r.label}
-                  </button>
-                ))}
-              </div>
-              <div className={styles.nearMeLocRow}>
-                <LocationSearchInput
-                  placeholder="Search address or place…"
-                  onLocation={loc => { setNearCenter(loc); setLocError(''); setReading(null); }}
-                />
-                <button className={styles.nearMeLocBtn} onClick={locateMe} title="Use my location">📍</button>
-              </div>
-              {locating && <p className={styles.nearMeStatus}>Detecting location…</p>}
-              {locError  && <p className={styles.nearMeError}>{locError}</p>}
-            </div>
-          )}
-
-          <p className={styles.dpPoolCount}>
-            {pool.length} place{pool.length !== 1 ? 's' : ''} available
-          </p>
-
           {/* Tarot card "Read the Cards" trigger */}
           <div
-            className={`${styles.readCardsWrap} ${pool.length === 0 ? styles.readCardsDisabled : ''}`}
-            onClick={pool.length > 0 ? generate : undefined}
+            className={`${styles.readCardsWrap} ${locating ? styles.readCardsBusy : ''}`}
+            onClick={locating ? undefined : generate}
             role="button"
-            tabIndex={pool.length > 0 ? 0 : -1}
-            onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && pool.length > 0) generate(); }}
+            tabIndex={0}
+            onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !locating) generate(); }}
           >
             <div className={styles.rcBack2} />
             <div className={styles.rcBack1} />
@@ -254,7 +213,7 @@ function DayPlanner({ places }) {
               </svg>
               <div className={styles.rcDivider} />
               <div className={styles.rcLabel}>
-                {reading ? '✦ New Reading' : '✦ Read the Cards'}
+                {locating ? '✦ Finding you…' : reading ? '✦ New Reading' : '✦ Read the Cards'}
               </div>
               <div className={styles.rcMoonRow}>
                 <span className={styles.rcMoon}>☽</span>
@@ -265,6 +224,56 @@ function DayPlanner({ places }) {
               </div>
             </div>
           </div>
+
+
+          {/* Options — collapsed until tapped */}
+          <div className={styles.dpOptToggles}>
+            <button type="button"
+              className={`${styles.dpOptToggle} ${openOpt === 'stops' ? styles.dpOptToggleOpen : ''}`}
+              aria-expanded={openOpt === 'stops'}
+              onClick={() => toggleOpt('stops')}>
+              ✦ {count} Stops <span className={styles.dpOptCaret}>{openOpt === 'stops' ? '▴' : '▾'}</span>
+            </button>
+            <button type="button"
+              className={`${styles.dpOptToggle} ${openOpt === 'where' ? styles.dpOptToggleOpen : ''}`}
+              aria-expanded={openOpt === 'where'}
+              onClick={() => toggleOpt('where')}>
+              {whereLabel} <span className={styles.dpOptCaret}>{openOpt === 'where' ? '▴' : '▾'}</span>
+            </button>
+          </div>
+
+          {openOpt === 'stops' && (
+            <div className={styles.dpOptPanel}>
+              <label className={styles.dpLabel} htmlFor="oracle-stops">How many stops?</label>
+              <select id="oracle-stops" className={`form-select ${styles.dpSelect}`} value={count}
+                onChange={e => { setCount(Number(e.target.value)); setReading(null); }}>
+                {STOP_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </div>
+          )}
+
+          {openOpt === 'where' && (
+            <div className={styles.dpOptPanel}>
+              <label className={styles.dpLabel} htmlFor="oracle-where">Where?</label>
+              <select id="oracle-where" ref={whereRef}
+                className={`form-select ${styles.dpSelect} ${notNear ? styles.dpSelectAlert : ''}`} value={where}
+                onChange={e => { setWhere(e.target.value); setReading(null); setNotNear(false); setEmptyHood(''); }}>
+                <option value="near">📍 Near Me (within 1 mile)</option>
+                {HOOD_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </div>
+          )}
+
+          {notNear && (
+            <p className={styles.dpPinkMsg} role="alert">
+              It appears you are not near any haunts yet. Please pick a neighborhood.
+            </p>
+          )}
+          {emptyHood && (
+            <p className={styles.dpPinkMsg} role="alert">
+              No haunts in {emptyHood} yet. Please pick another neighborhood.
+            </p>
+          )}
 
           {reading && (
             <div className={styles.dpTarotRow}>
