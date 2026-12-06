@@ -11,11 +11,13 @@ const ROUND = 30;            // seconds
 const BEST_KEY = 'gl_game_lanterns_best';
 
 // A copy of the game for drawing (the live game lives in a ref)
-const snap = (s) => ({ ...s, lit: [...s.lit], haunts: { ...s.haunts } });
+const snap = (s) => ({ ...s, lit: [...s.lit], haunts: { ...s.haunts }, smoke: { ...s.smoke } });
+const SMOKE = 0.9;          // seconds the smoke curls after a blow-out
 
 const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
 
-function GasLamp({ lit }) {
+// strength: 1 = full flame, shrinking toward 0 while a ghost hovers
+function GasLamp({ lit, strength = 1 }) {
   return (
     <svg viewBox="0 0 40 100" aria-hidden="true">
       <rect x="18.5" y="40" width="3" height="54" fill="#141428" />
@@ -24,14 +26,18 @@ function GasLamp({ lit }) {
       <path d="M11 15 L29 15 L24 7 L16 7 Z" fill="#1d1d36" />
       <rect x="19" y="3" width="2" height="5" fill="#1d1d36" />
       <path d="M12.5 15 L27.5 15 L25 39 L15 39 Z"
-        fill={lit ? 'rgba(255,220,130,0.92)' : 'rgba(110,125,170,0.28)'}
+        fill={lit ? `rgba(255,220,130,${0.35 + 0.57 * strength})` : 'rgba(22,28,58,0.92)'}
         stroke="#1d1d36" strokeWidth="1.6" />
       <line x1="20" y1="15" x2="20" y2="39" stroke="#1d1d36" strokeWidth="0.8" opacity="0.5" />
-      {lit && (
-        <g className={styles.flame}>
-          <ellipse cx="20" cy="27" rx="3.6" ry="6" fill="#ff9a2e" />
-          <ellipse cx="20" cy="28.5" rx="1.8" ry="3.2" fill="#fff1b0" />
+      {lit ? (
+        <g style={{ transform: `scale(${0.25 + 0.75 * strength})`, transformOrigin: '20px 33px' }}>
+          <g className={`${styles.flame} ${strength < 1 ? styles.flameScared : ''}`}>
+            <ellipse cx="20" cy="27" rx="3.6" ry="6" fill="#ff9a2e" />
+            <ellipse cx="20" cy="28.5" rx="1.8" ry="3.2" fill="#fff1b0" />
+          </g>
         </g>
+      ) : (
+        <rect x="19.2" y="31" width="1.6" height="3" fill="#55556e" />
       )}
     </svg>
   );
@@ -39,7 +45,8 @@ function GasLamp({ lit }) {
 
 const freshGame = () => ({
   lit: Array(LAMPS).fill(true),
-  haunts: {},            // lamp index → seconds left before it blows out
+  haunts: {},            // lamp index → { left, total } seconds before it blows out
+  smoke: {},             // lamp index → seconds of smoke left after a blow-out
   t: 0, score: 0, tick: 0, nextGhost: 1.2,
 });
 
@@ -51,6 +58,12 @@ export default function LightTheLanterns() {
   const [pops, setPops] = useState([]);
   const g = useRef(freshGame());
   const popSeq = useRef(0);
+
+  const pop = (i, text, bad) => {
+    const id = ++popSeq.current;
+    setPops(p => [...p, { id, i, text, bad }]);
+    setTimeout(() => setPops(p => p.filter(x => x.id !== id)), 700);
+  };
 
   useEffect(() => {
     if (phase !== 'play') return;
@@ -69,21 +82,34 @@ export default function LightTheLanterns() {
 
       // ghosts that weren't shooed blow their lamp out
       for (const i of Object.keys(s.haunts)) {
-        s.haunts[i] -= dt;
-        if (s.haunts[i] <= 0) { delete s.haunts[i]; s.lit[i] = false; }
+        s.haunts[i] = { ...s.haunts[i], left: s.haunts[i].left - dt };
+        if (s.haunts[i].left <= 0) {
+          delete s.haunts[i];
+          s.lit[i] = false;
+          s.smoke[i] = SMOKE;
+          pop(Number(i), 'Out!', true);
+        }
+      }
+      for (const i of Object.keys(s.smoke)) {
+        s.smoke[i] -= dt;
+        if (s.smoke[i] <= 0) delete s.smoke[i];
       }
 
       // a new ghost drifts onto a lit lamp
       s.nextGhost -= dt;
       if (s.nextGhost <= 0) {
-        const open = s.lit.map((on, i) => (on && !(i in s.haunts) ? i : -1)).filter(i => i >= 0);
-        if (open.length) s.haunts[open[Math.floor(Math.random() * open.length)]] = lerp(1.3, 0.65, k);
+        const open = s.lit.map((on, i) => (on && !(i in s.haunts) && !(i in s.smoke) ? i : -1)).filter(i => i >= 0);
+        if (open.length) {
+          const total = lerp(1.6, 0.8, k);
+          s.haunts[open[Math.floor(Math.random() * open.length)]] = { left: total, total };
+        }
         s.nextGhost = lerp(1.5, 0.55, k) * (0.75 + Math.random() * 0.5);
       }
 
       if (s.t >= ROUND) {
         clearInterval(id);
         s.haunts = {};
+        s.smoke = {};
         setBest(b => {
           const nb = Math.max(b, s.score);
           localStorage.setItem(BEST_KEY, String(nb));
@@ -98,17 +124,11 @@ export default function LightTheLanterns() {
 
   const start = () => { g.current = { ...freshGame(), prevBest: best }; setView(snap(g.current)); setPops([]); setPhase('play'); };
 
-  const pop = (i, text, bad) => {
-    const id = ++popSeq.current;
-    setPops(p => [...p, { id, i, text, bad }]);
-    setTimeout(() => setPops(p => p.filter(x => x.id !== id)), 700);
-  };
-
   const tap = (i) => {
     if (phase !== 'play') return;
     const s = g.current;
     if (i in s.haunts) { delete s.haunts[i]; s.score += 2; pop(i, '+2'); }
-    else if (!s.lit[i]) { s.lit[i] = true; }
+    else if (!s.lit[i]) { s.lit[i] = true; delete s.smoke[i]; }
     setView(snap(g.current));
   };
 
@@ -126,18 +146,31 @@ export default function LightTheLanterns() {
           <span>Best <b>{best}</b></span>
         </div>
       </div>
-      <p className={styles.how}>Tap a lamp to shoo its ghost before the flame goes out. Tap dark lamps to relight them.</p>
+      <p className={styles.how}>Tap ghosts away. Tap dark lamps to relight.</p>
 
       <div className={`${styles.stage} ${styles.street}`}>
         <div className={styles.moon} />
         {s.lit.map((on, i) => (
           <button key={i} type="button" className={styles.lamp} onPointerDown={() => tap(i)}
             aria-label={`Lamp ${i + 1}${on ? '' : ', dark'}`}>
-            <div className={styles.glow} style={{ opacity: on ? 1 : 0 }} />
-            <GasLamp lit={on} />
-            {phase === 'play' && i in s.haunts && (
-              <div className={styles.lampGhost}><Wisp id={`${uid}l${i}`} /></div>
-            )}
+            {(() => {
+              const h = phase === 'play' ? s.haunts[i] : null;
+              const strength = h ? Math.max(0, h.left / h.total) : 1;
+              return (
+                <>
+                  <div className={styles.glow} style={{ opacity: on ? strength : 0 }} />
+                  <GasLamp lit={on} strength={strength} />
+                  {h && (
+                    <div className={`${styles.lampGhost} ${strength < 0.35 ? styles.ghostBlow : ''}`}>
+                      <Wisp id={`${uid}l${i}`} />
+                    </div>
+                  )}
+                  {phase === 'play' && i in s.smoke && (
+                    <div className={styles.smoke}><span /><span /><span /></div>
+                  )}
+                </>
+              );
+            })()}
           </button>
         ))}
         {pops.map(p => (
