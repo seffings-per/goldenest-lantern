@@ -32,6 +32,7 @@ export default function Places() {
   const [filterStatus, setFilterStatus]           = useState(ALL);
   const [filterCats, setFilterCats]               = useState([]);
   const [filterNeighborhoods, setFilterNeighborhoods] = useState([]);
+  const [openFilter, setOpenFilter] = useState(null); // 'essence' | 'ratings' | 'hoods'
   const [viewMode, setViewMode]     = useState('list');
 
   const [nearMeOn,       setNearMeOn]       = useState(false);
@@ -221,47 +222,6 @@ export default function Places() {
         </div>
       </div>
 
-      {/* ── Category chips ── */}
-      <div className={styles.toolbar}>
-        <div className={styles.hoodChips}>
-          {CATEGORIES.map(c => (
-            <button
-              key={c.id}
-              className={`${styles.hoodChip} ${filterCats.includes(c.id) ? styles.hoodChipActive : ''}`}
-              onClick={() => setFilterCats(prev =>
-                prev.includes(c.id) ? prev.filter(x => x !== c.id) : [...prev, c.id]
-              )}
-            >
-              {c.icon} {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Status/rating filter chips ── */}
-      <div className={styles.toolbar}>
-        <div className={styles.statusSummary}>
-          {(['want_to_try', ...RATED_STATUSES]).map(key => {
-            const meta = STATUS_META[key];
-            return (
-              <button
-                key={key}
-                className={`${styles.summaryChip} ${filterStatus === key ? styles.summaryChipActive : ''}`}
-                style={{ '--chip-color': meta.color }}
-                onClick={() => setFilterStatus(filterStatus === key ? ALL : key)}
-              >
-                {key === 'want_to_try' ? (
-                  <><span>🔖</span> Want to Try</>
-                ) : (
-                  <>{Array.from({length: meta.stars}, (_, i) => <span key={i}>★</span>)} {meta.label}</>
-                )}
-                <span className={styles.summaryCount}>{counts[key] ?? 0}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* ── Search + Add Place ── */}
       <div className={styles.toolbar}>
         <div className={styles.searchRow}>
@@ -290,7 +250,86 @@ export default function Places() {
           </div>
         )}
 
-        {/* Near Me + Neighborhoods row */}
+        {/* ── Collapsible filters: Essence / Ratings / Neighborhoods ── */}
+        <div className={styles.filterToggles}>
+          {[
+            { id: 'essence', label: '✦ Essence',       n: filterCats.length },
+            { id: 'ratings', label: '★ Ratings',       n: filterStatus !== ALL ? 1 : 0 },
+            { id: 'hoods',   label: '🏘 Neighborhoods', n: filterNeighborhoods.length },
+          ].map(t => (
+            <button key={t.id} type="button"
+              className={`${styles.filterToggle} ${openFilter === t.id ? styles.filterToggleOpen : ''} ${t.n ? styles.filterToggleActive : ''}`}
+              aria-expanded={openFilter === t.id}
+              onClick={() => setOpenFilter(o => o === t.id ? null : t.id)}>
+              {t.label}
+              {t.n > 0 && <span className={styles.filterToggleCount}>{t.n}</span>}
+              <span className={styles.filterToggleCaret}>{openFilter === t.id ? '▴' : '▾'}</span>
+            </button>
+          ))}
+        </div>
+
+        {openFilter === 'essence' && (
+          <div className={`${styles.hoodChips} ${styles.filterPanel}`}>
+            {CATEGORIES.map(c => (
+              <button
+                key={c.id}
+                className={`${styles.hoodChip} ${filterCats.includes(c.id) ? styles.hoodChipActive : ''}`}
+                onClick={() => setFilterCats(prev =>
+                  prev.includes(c.id) ? prev.filter(x => x !== c.id) : [...prev, c.id]
+                )}
+              >
+                {c.icon} {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {openFilter === 'ratings' && (
+          <div className={`${styles.statusSummary} ${styles.filterPanel}`}>
+            {(['want_to_try', ...RATED_STATUSES]).map(key => {
+              const meta = STATUS_META[key];
+              return (
+                <button
+                  key={key}
+                  className={`${styles.summaryChip} ${filterStatus === key ? styles.summaryChipActive : ''}`}
+                  style={{ '--chip-color': meta.color }}
+                  onClick={() => setFilterStatus(filterStatus === key ? ALL : key)}
+                >
+                  {key === 'want_to_try' ? (
+                    <><span>🔖</span> Want to Try</>
+                  ) : (
+                    <>{Array.from({length: meta.stars}, (_, i) => <span key={i}>★</span>)} {meta.label}</>
+                  )}
+                  <span className={styles.summaryCount}>{counts[key] ?? 0}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {openFilter === 'hoods' && (
+          <div className={`${styles.nearMeRow} ${styles.filterPanel}`}>
+            {NEIGHBORHOODS.filter(n => n !== 'Other').map(n => (
+              <button
+                key={n}
+                className={`${styles.nearMeBtn} ${filterNeighborhoods.includes(n) ? styles.nearMeBtnActive : ''}`}
+                onClick={() => setFilterNeighborhoods(prev =>
+                  prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n]
+                )}
+              >
+                {n}
+              </button>
+            ))}
+            <button
+              className={styles.hoodMapJump}
+              onClick={() => hoodMapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              🗺 Select via neighborhood map
+            </button>
+          </div>
+        )}
+
+        {/* Near Me row */}
         <div className={styles.nearMeRow}>
           <button
             className={`${styles.nearMeBtn} ${nearMeOn ? styles.nearMeBtnActive : ''}`}
@@ -309,23 +348,6 @@ export default function Places() {
               ))}
             </div>
           )}
-          {NEIGHBORHOODS.filter(n => n !== 'Other').map(n => (
-            <button
-              key={n}
-              className={`${styles.nearMeBtn} ${filterNeighborhoods.includes(n) ? styles.nearMeBtnActive : ''}`}
-              onClick={() => setFilterNeighborhoods(prev =>
-                prev.includes(n) ? prev.filter(x => x !== n) : [...prev, n]
-              )}
-            >
-              {n}
-            </button>
-          ))}
-          <button
-            className={styles.hoodMapJump}
-            onClick={() => hoodMapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          >
-            🗺 Select via neighborhood map
-          </button>
         </div>
 
         {nearMeOn && (

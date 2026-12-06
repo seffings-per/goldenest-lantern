@@ -198,7 +198,7 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
           </Section>
 
           {/* ── Section: Categories ── */}
-          <Section label="Categories" glyph="🔮">
+          <Section label="Essence" glyph="🔮">
             <div className={styles.checkGrid}>
               {CATEGORIES.map(cat => (
                 <label

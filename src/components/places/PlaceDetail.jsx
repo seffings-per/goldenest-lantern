@@ -34,7 +34,7 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose }) {
           {/* Categories */}
           {(vibe || cats.length > 0) && (
             <div className={styles.section}>
-              <SectionLabel>Categories</SectionLabel>
+              <SectionLabel>Essence</SectionLabel>
               <div className={styles.catList}>
                 {vibe && (
                   <span key="vibe" className={`${styles.catChip} ${styles.catChipVibe}`}>
