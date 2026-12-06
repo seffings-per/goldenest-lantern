@@ -255,7 +255,7 @@ export default function Places() {
           {[
             { id: 'essence', label: '✦ Essence',       n: filterCats.length },
             { id: 'ratings', label: '★ Ratings',       n: filterStatus !== ALL ? 1 : 0 },
-            { id: 'hoods',   label: '🏘 Neighborhoods', n: filterNeighborhoods.length },
+            { id: 'hoods',   label: '🏘 Neighborhood',  n: filterNeighborhoods.length },
           ].map(t => (
             <button key={t.id} type="button"
               className={`${styles.filterToggle} ${openFilter === t.id ? styles.filterToggleOpen : ''} ${t.n ? styles.filterToggleActive : ''}`}
@@ -266,6 +266,12 @@ export default function Places() {
               <span className={styles.filterToggleCaret}>{openFilter === t.id ? '▴' : '▾'}</span>
             </button>
           ))}
+          <button type="button"
+            className={`${styles.filterToggle} ${nearMeOn ? styles.filterToggleOpen : ''}`}
+            aria-pressed={nearMeOn}
+            onClick={toggleNearMe}>
+            📍 {nearMeOn ? 'Near Me: On' : 'Near Me'}
+          </button>
         </div>
 
         {openFilter === 'essence' && (
@@ -329,15 +335,9 @@ export default function Places() {
           </div>
         )}
 
-        {/* Near Me row */}
-        <div className={styles.nearMeRow}>
-          <button
-            className={`${styles.nearMeBtn} ${nearMeOn ? styles.nearMeBtnActive : ''}`}
-            onClick={toggleNearMe}
-          >
-            📍 {nearMeOn ? 'Near Me: ON' : 'Near Me'}
-          </button>
-          {nearMeOn && (
+        {/* Near Me radius (shown when Near Me is on) */}
+        {nearMeOn && (
+          <div className={styles.nearMeRow}>
             <div className={styles.radiusPresets}>
               {RADIUS_PRESETS.map(r => (
                 <button key={r.value}
@@ -347,8 +347,8 @@ export default function Places() {
                 </button>
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {nearMeOn && (
           <div className={styles.nearMeBody}>
