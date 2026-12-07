@@ -2,12 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Wisp } from '../GhostLayer';
 import styles from './Game.module.css';
 
-// Ghosts peek out of French Quarter windows. Tap them before they vanish (+1).
-// Leave the black cats alone (−2).
+// Ghosts peek out of French Quarter windows. Tap them before they vanish.
+// Leave the black cats alone.
+// Score (0–100%) = % of ghosts caught − a quarter of the % of cats spooked.
 
 const WINDOWS = 6;
 const ROUND = 30;            // seconds
-const BEST_KEY = 'gl_game_ghosttour_best';
+const BEST_KEY = 'gl_game_ghosttour_best_pct';
+const CAT_WEIGHT = 0.25;     // how much each % of spooked cats costs
 const CAT_CHANCE = 0.18;
 
 // A copy of the game for drawing (the live game lives in a ref)
@@ -26,12 +28,21 @@ function BlackCat() {
   );
 }
 
+// Only ghosts and cats that have come and gone count toward the totals
+const scoreOf = (s) => {
+  const ghostPct = s.ghosts ? s.caught / s.ghosts : 0;
+  const catPct   = s.cats ? s.spooked / s.cats : 0;
+  return Math.max(0, Math.round(100 * (ghostPct - CAT_WEIGHT * catPct)));
+};
+
 const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
 
 const freshGame = () => ({
   peeks: {},             // window index → { kind: 'ghost' | 'cat', left: seconds }
   puffs: {},             // window index → puff emoji, briefly
-  t: 0, score: 0, caught: 0, nextPeek: 0.6,
+  ghosts: 0, caught: 0,  // ghosts that appeared / were tapped
+  cats: 0, spooked: 0,   // cats that appeared / were tapped
+  t: 0, score: 0, nextPeek: 0.6,
 });
 
 export default function GhostTour() {
@@ -56,7 +67,11 @@ export default function GhostTour() {
 
       for (const i of Object.keys(s.peeks)) {
         s.peeks[i].left -= dt;
-        if (s.peeks[i].left <= 0) delete s.peeks[i];
+        if (s.peeks[i].left <= 0) {
+          if (s.peeks[i].kind === 'ghost') s.ghosts += 1; else s.cats += 1;   // got away / left in peace
+          delete s.peeks[i];
+          s.score = scoreOf(s);
+        }
       }
 
       s.nextPeek -= dt;
@@ -98,8 +113,9 @@ export default function GhostTour() {
     const peek = s.peeks[i];
     if (!peek) return;
     delete s.peeks[i];
-    if (peek.kind === 'ghost') { s.score += 1; s.caught += 1; pop(i, '+1'); s.puffs[i] = '✨'; }
-    else { s.score = Math.max(0, s.score - 2); pop(i, '−2', true); s.puffs[i] = '💢'; }
+    if (peek.kind === 'ghost') { s.ghosts += 1; s.caught += 1; pop(i, 'Boo!'); s.puffs[i] = '✨'; }
+    else { s.cats += 1; s.spooked += 1; pop(i, 'Oops!', true); s.puffs[i] = '💢'; }
+    s.score = scoreOf(s);
     setTimeout(() => { delete g.current.puffs[i]; }, 450);
     setView(snap(g.current));
   };
@@ -126,8 +142,8 @@ export default function GhostTour() {
         <h2 className={styles.title}>Ghost Tour</h2>
         <div className={styles.stats}>
           {phase === 'play' && <span>⏳ <b>{timeLeft}s</b></span>}
-          <span>Spirits <b>{phase === 'idle' ? 0 : s.score}</b></span>
-          <span>Best <b>{best}</b></span>
+          <span>Score <b>{phase === 'idle' ? 0 : s.score}%</b></span>
+          <span>Best <b>{best}%</b></span>
         </div>
       </div>
       <p className={styles.how}>Spook the ghosts, not the cats!</p>
@@ -144,8 +160,10 @@ export default function GhostTour() {
           <div className={styles.veil}>
             {phase === 'over' ? (
               <>
-                <p className={styles.veilText}>You caught <b>{s.caught}</b> {s.caught === 1 ? 'spirit' : 'spirits'} — score <b>{s.score}</b>.</p>
-                <p className={styles.veilSub}>{s.score > (s.prevBest || 0) ? '✦ A new best!' : `Best: ${best}`}</p>
+                <p className={styles.veilText}>Score <b>{s.score}%</b></p>
+                <p className={styles.veilSub}>👻 Ghosts spooked: {s.caught} of {s.ghosts}</p>
+                <p className={styles.veilSub}>🐈 Cats spooked: {s.spooked} of {s.cats}</p>
+                <p className={styles.veilSub}>{s.score > (s.prevBest || 0) ? '✦ A new best!' : `Best: ${best}%`}</p>
               </>
             ) : (
               null
