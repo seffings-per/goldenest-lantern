@@ -178,7 +178,7 @@ function DayPlanner({ places }) {
         <div className={styles.dayPlannerBody}>
           {/* Tarot card "Read the Cards" trigger */}
           <div
-            className={`${styles.readCardsWrap} ${locating ? styles.readCardsBusy : ''}`}
+            className={`${styles.readCardsWrap} ${locating ? styles.readCardsBusy : ''} ${!reading && !locating ? styles.readCardsInvite : ''}`}
             onClick={locating ? undefined : generate}
             role="button"
             tabIndex={0}
@@ -225,9 +225,11 @@ function DayPlanner({ places }) {
                   <path d="M36 107 L44 107 L40 116 Z"/>
                 </g>
                 {/* Glowing flame */}
-                <circle cx="40" cy="67" r="22" fill="url(#rcGlow)"/>
+                <circle className={styles.rcGlowPulse} cx="40" cy="67" r="22" fill="url(#rcGlow)"/>
+                <g className={styles.rcFlameFlicker}>
                 <path d="M40 48 C42.8 57.6 48 64 48 72 C48 77.44 44.4 80 40 80 C35.6 80 32 77.44 32 72 C32 64 37.2 57.6 40 48Z" fill="url(#rcFlame)"/>
                 <path d="M40 61.44 C41.26 66.41 43.6 69.72 43.6 73.86 C43.6 76.68 41.98 78 40 78 C38.02 78 36.4 76.68 36.4 73.86 C36.4 69.72 38.74 66.41 40 61.44Z" fill="#fff6d8" opacity="0.85"/>
+                </g>
               </svg>
               <div className={styles.rcDivider} />
               <div className={styles.rcLabel}>
