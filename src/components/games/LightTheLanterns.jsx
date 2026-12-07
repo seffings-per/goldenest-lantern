@@ -2,17 +2,25 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Wisp } from '../GhostLayer';
 import styles from './Game.module.css';
 
-// Keep the gas lamps burning. Each second every lit lamp adds a point.
-// Ghosts drift onto lit lamps: tap the lamp to shoo the ghost (+2) before
-// it blows the flame out. Tap a dark lamp to relight it.
+// Keep the gas lamps burning. Ghosts drift onto lit lamps: tap the lamp to
+// shoo the ghost before it blows the flame out. Tap a dark lamp to relight it.
+// Score (0–100%) = % of ghosts shooed − a quarter of the % of time lamps sat dark.
 
 const LAMPS = 5;
 const ROUND = 30;            // seconds
-const BEST_KEY = 'gl_game_lanterns_best';
+const BEST_KEY = 'gl_game_lanterns_best_pct';
+const DARK_WEIGHT = 0.25;    // how much each % of dark lamp-time costs
 
 // A copy of the game for drawing (the live game lives in a ref)
 const snap = (s) => ({ ...s, lit: [...s.lit], haunts: { ...s.haunts }, smoke: { ...s.smoke } });
 const SMOKE = 0.9;          // seconds the smoke curls after a blow-out
+
+// Only ghosts that have been shooed or have blown a lamp out count toward the total
+const darkPctOf = (s) => (s.t ? s.darkTime / (LAMPS * s.t) : 0);
+const scoreOf = (s) => {
+  const shooPct = s.ghosts ? s.shooed / s.ghosts : 0;
+  return Math.max(0, Math.round(100 * (shooPct - DARK_WEIGHT * darkPctOf(s))));
+};
 
 const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
 
@@ -47,7 +55,9 @@ const freshGame = () => ({
   lit: Array(LAMPS).fill(true),
   haunts: {},            // lamp index → { left, total } seconds before it blows out
   smoke: {},             // lamp index → seconds of smoke left after a blow-out
-  t: 0, score: 0, tick: 0, nextGhost: 1.2,
+  ghosts: 0, shooed: 0,  // ghosts that came / were shooed
+  darkTime: 0,           // lamp-seconds spent dark
+  t: 0, score: 0, nextGhost: 1.2,
 });
 
 export default function LightTheLanterns() {
@@ -76,20 +86,20 @@ export default function LightTheLanterns() {
       s.t += dt;
       const k = s.t / ROUND;   // 0 → 1, the round speeds up
 
-      // a point per lit lamp, every second
-      s.tick += dt;
-      while (s.tick >= 1) { s.tick -= 1; s.score += s.lit.filter(Boolean).length; }
+      s.darkTime += dt * s.lit.filter(on => !on).length;
 
       // ghosts that weren't shooed blow their lamp out
       for (const i of Object.keys(s.haunts)) {
         s.haunts[i] = { ...s.haunts[i], left: s.haunts[i].left - dt };
         if (s.haunts[i].left <= 0) {
           delete s.haunts[i];
+          s.ghosts += 1;
           s.lit[i] = false;
           s.smoke[i] = SMOKE;
           pop(Number(i), 'Out!', true);
         }
       }
+      s.score = scoreOf(s);
       for (const i of Object.keys(s.smoke)) {
         s.smoke[i] -= dt;
         if (s.smoke[i] <= 0) delete s.smoke[i];
@@ -127,7 +137,7 @@ export default function LightTheLanterns() {
   const tap = (i) => {
     if (phase !== 'play') return;
     const s = g.current;
-    if (i in s.haunts) { delete s.haunts[i]; s.score += 2; pop(i, '+2'); }
+    if (i in s.haunts) { delete s.haunts[i]; s.ghosts += 1; s.shooed += 1; s.score = scoreOf(s); pop(i, 'Shoo!'); }
     else if (!s.lit[i]) { s.lit[i] = true; delete s.smoke[i]; }
     setView(snap(g.current));
   };
@@ -142,8 +152,8 @@ export default function LightTheLanterns() {
         <h2 className={styles.title}>Light the Lanterns</h2>
         <div className={styles.stats}>
           {phase === 'play' && <span>⏳ <b>{timeLeft}s</b></span>}
-          <span>Glow <b>{phase === 'idle' ? 0 : s.score}</b></span>
-          <span>Best <b>{best}</b></span>
+          <span>Score <b>{phase === 'idle' ? 0 : s.score}%</b></span>
+          <span>Best <b>{best}%</b></span>
         </div>
       </div>
       <p className={styles.how}>Tap ghosts away. Tap dark lamps to relight.</p>
@@ -182,8 +192,10 @@ export default function LightTheLanterns() {
           <div className={styles.veil}>
             {phase === 'over' ? (
               <>
-                <p className={styles.veilText}>The street glowed for <b>{s.score}</b>.</p>
-                <p className={styles.veilSub}>{s.score > (s.prevBest || 0) ? '✦ A new best!' : `Best: ${best}`}</p>
+                <p className={styles.veilText}>Score <b>{s.score}%</b></p>
+                <p className={styles.veilSub}>👻 Ghosts shooed: {s.shooed} of {s.ghosts}</p>
+                <p className={styles.veilSub}>🌑 Lamps dark: {Math.round(100 * darkPctOf(s))}% of the time</p>
+                <p className={styles.veilSub}>{s.score > (s.prevBest || 0) ? '✦ A new best!' : `Best: ${best}%`}</p>
               </>
             ) : (
               null
