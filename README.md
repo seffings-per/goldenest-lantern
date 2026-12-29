@@ -103,7 +103,7 @@ All Firestore reads and writes. Every page goes through these functions — noth
 - `getPlaces / addPlace / updatePlace / deletePlace`
 - `getTrips / addTrip / updateTrip / deleteTrip`
 - `getPeople / addPerson / updatePerson / deletePerson`
-- `createWorkspace / joinWorkspace / replaceInviteCode / getUserWorkspaces / getWorkspaceInfo`
+- `createWorkspace / joinWorkspace / replaceInviteCode / getUserWorkspaces / getWorkspaceInfo / watchWorkspace`
 
 ### `src/lib/lanterns.js`
 Creates, joins and re-codes a workspace ("Lantern"). Each takes `db` so `tests/` can run it against a local database; pages use the wrappers in `db.js`.

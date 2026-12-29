@@ -80,7 +80,8 @@ export async function replaceCode(db, wsId, { onlyIfOld = false } = {}) {
 
     const oldInvite = lantern.inviteCode ? await tx.get(doc(db, 'invites', lantern.inviteCode)) : null;
     const inviteCode = genCode();
-    if (oldInvite?.exists()) tx.delete(oldInvite.ref);
+    // An old code may have been claimed by another Lantern; leave theirs alone
+    if (oldInvite?.data()?.workspaceId === wsId) tx.delete(oldInvite.ref);
     tx.set(doc(db, 'invites', inviteCode), { workspaceId: wsId });
     tx.update(wsRef, { inviteCode, codeVersion: CODE_VERSION });
     return inviteCode;

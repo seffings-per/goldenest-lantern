@@ -60,11 +60,14 @@ service cloud.firestore {
 
       // A new member may add only themselves, up to 10 members, and must have
       // saved the current code to joins/{their uid} in the same batch.
+      // Codes from before codeVersion 2 were visible to any account, so they
+      // never work: a member opening the app replaces them.
       function joiningWithCode() {
         let uid = request.auth.uid;
         let before = resource.data;
         let after = request.resource.data;
-        return after.diff(before).affectedKeys().hasOnly(['members', 'memberNames'])
+        return before.get('codeVersion', 0) == 2
+          && after.diff(before).affectedKeys().hasOnly(['members', 'memberNames'])
           && after.members == before.members.concat([uid])
           && after.members.size() <= 10
           && after.memberNames.diff(before.get('memberNames', {})).affectedKeys().hasOnly([uid])

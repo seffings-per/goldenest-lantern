@@ -1,7 +1,7 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc,
   getDocs, query, orderBy, serverTimestamp,
-  getDoc, setDoc, writeBatch
+  getDoc, setDoc, writeBatch, onSnapshot
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { createLantern, joinLantern, replaceCode } from './lanterns';
@@ -55,6 +55,14 @@ export async function getWorkspaceInfo(wsId) {
   const snap = await getDoc(doc(db, 'workspaces', wsId));
   if (!snap.exists()) return null;
   return { id: snap.id, ...snap.data() };
+}
+
+// Call onChange with the workspace's info now and whenever it changes.
+// Returns a function that stops watching.
+export function watchWorkspace(wsId, onChange) {
+  return onSnapshot(doc(db, 'workspaces', wsId),
+    (snap) => { if (snap.exists()) onChange({ id: snap.id, ...snap.data() }); },
+    (e) => console.error('Stopped watching the workspace', e));
 }
 
 // ── PLACES ───────────────────────────────────────────────────────────────────

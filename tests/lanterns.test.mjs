@@ -90,6 +90,16 @@ test('two members renewing an old code together end up with one working code', a
   assert.equal(await joinLantern(as(env, 'cy'), 'cy', 'Cy', a), 'old');
 });
 
+test('a stranger claiming an old code first cannot stop it being replaced', async () => {
+  await seed(env, {
+    'workspaces/theirs': { members: ['stranger'], memberNames: {}, inviteCode: 'OLD111' },
+    'invites/OLD111': { workspaceId: 'theirs' },
+  });
+  const code = await replaceCode(as(env, 'ann'), 'old', { onlyIfOld: true });
+  assert.notEqual(code, 'OLD111');
+  assert.equal(await joinLantern(as(env, 'cy'), 'cy', 'Cy', code), 'old');
+});
+
 test('renewing only old codes leaves a current code alone', async () => {
   assert.equal(await replaceCode(as(env, 'ann'), 'w1', { onlyIfOld: true }), 'NEW222');
   assert.equal((await peek(env, 'workspaces/w1')).inviteCode, 'NEW222');

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import {
   getUserWorkspaces, createWorkspace, joinWorkspace, getWorkspaceInfo, replaceInviteCode,
+  watchWorkspace,
 } from '../lib/db';
 
 const WorkspaceContext = createContext(null);
@@ -60,6 +61,15 @@ export function WorkspaceProvider({ children }) {
     });
   }, [user]);
 
+  // Keep members and invite code current while the app is open
+  useEffect(() => {
+    if (!workspaceId) return;
+    return watchWorkspace(workspaceId, (info) => {
+      setWorkspaceInfo(info);
+      setWorkspaces(prev => prev.map(w => w.id === info.id ? info : w));
+    });
+  }, [workspaceId]);
+
   const selectWorkspace = (wsId) => {
     const info = workspaces.find(w => w.id === wsId);
     if (!info) return;
@@ -105,12 +115,9 @@ export function WorkspaceProvider({ children }) {
     }
   };
 
-  // Replace the current workspace's invite code (callers show any error)
-  const handleNewCode = async () => {
-    const inviteCode = await replaceInviteCode(workspaceId);
-    setWorkspaceInfo(info => ({ ...info, inviteCode }));
-    setWorkspaces(prev => prev.map(w => w.id === workspaceId ? { ...w, inviteCode } : w));
-  };
+  // Replace the current workspace's invite code (callers show any error).
+  // The new code arrives through watchWorkspace.
+  const handleNewCode = () => replaceInviteCode(workspaceId);
 
   return (
     <WorkspaceContext.Provider value={{

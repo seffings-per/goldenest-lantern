@@ -58,6 +58,11 @@ test('stranger cannot join with a replaced code', async () => {
   await assertFails(join('stranger', 'w1', 'OLD111'));
 });
 
+test('stranger who saw a code before codes were checked cannot use it', async () => {
+  await seed(env, { 'workspaces/old': { members: ['ann'], memberNames: { ann: 'Ann' }, inviteCode: 'OLD111' } });
+  await assertFails(join('stranger', 'old', 'OLD111'));
+});
+
 test('stranger cannot reuse the code a friend joined with', async () => {
   await assertSucceeds(join('friend', 'w1', 'NEW222'));
   await assertFails(join('stranger', 'w1'));
@@ -110,7 +115,7 @@ test('friend with the right code can look it up, join and read trips', async () 
 
 test('friend can join a Lantern that has no saved member names', async () => {
   await seed(env, {
-    'workspaces/w2': { members: ['ann'], inviteCode: 'BARE22' },
+    'workspaces/w2': { members: ['ann'], inviteCode: 'BARE22', codeVersion: 2 },
     'invites/BARE22': { workspaceId: 'w2' },
   });
   await assertSucceeds(join('friend', 'w2', 'BARE22'));
