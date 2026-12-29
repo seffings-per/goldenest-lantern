@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { getTrips, getPlacesWithViews, updateTrip, uploadPlacePhoto, updatePlace } from '../lib/db';
+import { getTrips, getPlacesWithViews, updateTrip, deleteTrip, uploadPlacePhoto, updatePlace } from '../lib/db';
 import { STATUS_META } from '../lib/constants';
 import { slotSection, parseTime } from '../lib/itinerary';
 import PlaceDetail from '../components/places/PlaceDetail';
@@ -229,6 +229,11 @@ export default function TripSummary() {
           }}
         />
       )}
+      <DeleteTrip label={trip.label}
+        onDelete={async () => {
+          await deleteTrip(workspaceId, tripId);
+          navigate('/trips', { replace: true });
+        }} />
 
       {copying && <CopyTripDialog trip={trip} onClose={() => setCopying(false)} />}
 
@@ -240,6 +245,49 @@ export default function TripSummary() {
           onClose={() => setEditing(false)}
         />
       )}
+    </div>
+  );
+}
+
+// Asks before deleting. onDelete leaves the page when it works.
+function DeleteTrip({ label, onDelete }) {
+  const [asking,   setAsking]   = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error,    setError]    = useState('');
+
+  const confirm = async () => {
+    setError('');
+    setDeleting(true);
+    try {
+      if (!navigator.onLine) throw new Error('Offline');
+      await onDelete();
+    } catch (err) {
+      console.error('Failed to delete trip', err);
+      setError('Could not delete the trip. Please try again.');
+      setDeleting(false);
+    }
+  };
+
+  if (!asking) {
+    return (
+      <div className={styles.deleteArea}>
+        <button type="button" className="btn btn-danger" onClick={() => setAsking(true)}>✕ Delete trip</button>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.deleteArea}>
+      <p className={styles.deleteText}>
+        Delete "{label}" for everyone in this Lantern? This can't be undone.
+      </p>
+      {error && <p className={styles.deleteError} role="alert">{error}</p>}
+      <div className={styles.deleteActions}>
+        <button type="button" className="btn btn-danger" onClick={confirm} disabled={deleting}>
+          {deleting ? 'Deleting…' : 'Yes, delete'}
+        </button>
+        <button type="button" className="btn btn-ghost" disabled={deleting}
+          onClick={() => { setAsking(false); setError(''); }}>Cancel</button>
+      </div>
     </div>
   );
 }

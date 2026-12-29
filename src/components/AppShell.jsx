@@ -13,7 +13,7 @@ const NAV_ITEMS = [
 
 export default function AppShell({ children }) {
   const { user, logout } = useAuth();
-  const { workspaceInfo, workspaces, onJoin, onShowPicker } = useWorkspace();
+  const { workspaceInfo, workspaces, onJoin, onNewCode, onShowPicker } = useWorkspace();
   const location = useLocation();
   const [showCode,      setShowCode]      = useState(false);
   const [showProfile,   setShowProfile]   = useState(false);
@@ -22,6 +22,8 @@ export default function AppShell({ children }) {
   const [joiningCode,   setJoiningCode]   = useState('');
   const [joinError,     setJoinError]     = useState('');
   const [joining,       setJoining]       = useState(false);
+  const [renewing,      setRenewing]      = useState(false);
+  const [renewError,    setRenewError]    = useState('');
   const [installPrompt, setInstallPrompt] = useState(null);
 
   const APP_URL = 'https://goldenest-lantern.web.app';
@@ -63,6 +65,20 @@ export default function AppShell({ children }) {
     navigator.clipboard.writeText(workspaceInfo?.inviteCode || '');
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const makeNewCode = async () => {
+    if (!window.confirm('Make a new invite code? The old one will stop working. Everyone already here stays.')) return;
+    setRenewError('');
+    setRenewing(true);
+    try {
+      await onNewCode();
+    } catch (e) {
+      console.error('Could not make a new invite code', e);
+      setRenewError('Could not make a new code. Please try again.');
+    } finally {
+      setRenewing(false);
+    }
   };
 
   const copyUrl = () => {
@@ -144,6 +160,11 @@ export default function AppShell({ children }) {
                         {copied ? '✓' : '⧉'}
                       </button>
                     </div>
+
+                    <button className={styles.newCodeBtn} onClick={makeNewCode} disabled={renewing}>
+                      {renewing ? '↻ Making a new code…' : '↻ New code'}
+                    </button>
+                    {renewError && <p className={styles.joinOtherError}>{renewError}</p>}
 
                     <div className={styles.shareRow}>
                       <button className={styles.shareBtn} onClick={shareInvite}>

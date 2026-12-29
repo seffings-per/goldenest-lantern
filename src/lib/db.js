@@ -1,10 +1,11 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc,
   getDocs, query, orderBy, serverTimestamp,
-  getDoc, setDoc, where, writeBatch, arrayUnion
+  getDoc, setDoc, writeBatch, onSnapshot, runTransaction
 } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../firebase';
+import { createLantern, joinLantern, replaceCode } from './lanterns';
 
 // ── Firestore path helpers ────────────────────────────────────────────────────
 // All shared data now lives under workspaces/{workspaceId}/...
@@ -21,11 +22,6 @@ const GLOBAL_FIELDS = ['name', 'address', 'neighborhood', 'website', 'hours', 'l
 const VIEW_FIELDS   = ['status', 'notes', 'bestFor', 'recommendedBy', 'recommendationContext', 'visitHistory'];
 
 // ── WORKSPACE MANAGEMENT ─────────────────────────────────────────────────────
-
-// Generate a random 6-char uppercase invite code
-function genCode() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
-}
 
 // Look up all workspaces a user belongs to (migrates old single-workspace profiles)
 export async function getUserWorkspaces(uid) {
@@ -47,66 +43,27 @@ export async function getUserWorkspace(uid) {
 }
 
 // Create a new workspace, register the creator, return workspaceId
-export async function createWorkspace(uid, displayName) {
-  const inviteCode = genCode();
-  const wsRef = doc(collection(db, 'workspaces')); // auto-id
-  await setDoc(wsRef, {
-    createdBy:   uid,
-    members:     [uid],
-    memberNames: { [uid]: displayName || 'You' },
-    inviteCode,
-    createdAt:   serverTimestamp(),
-  });
-  // Register user → workspace mapping
-  await setDoc(doc(db, 'userProfiles', uid), {
-    workspaceIds: arrayUnion(wsRef.id),
-    joinedAt:     serverTimestamp(),
-  }, { merge: true });
-  return wsRef.id;
-}
+export const createWorkspace = (uid, displayName) => createLantern(db, uid, displayName);
 
-// Join an existing workspace by invite code
-export async function joinWorkspace(uid, displayName, inviteCode) {
-  const upper = inviteCode.trim().toUpperCase();
-  // Find workspace with this code
-  const q    = query(collection(db, 'workspaces'), where('inviteCode', '==', upper));
-  const snap = await getDocs(q);
-  if (snap.empty) throw new Error('Invalid invite code. Check with your lantern partner.');
+// Join an existing workspace by invite code, return workspaceId
+export const joinWorkspace = (uid, displayName, inviteCode) => joinLantern(db, uid, displayName, inviteCode);
 
-  const wsDoc2 = snap.docs[0];
-  const wsId   = wsDoc2.id;
-  const data   = wsDoc2.data();
-
-  if (data.members.includes(uid)) {
-    // Already a member — just ensure userProfile is set
-    await setDoc(doc(db, 'userProfiles', uid), {
-      workspaceIds: arrayUnion(wsId),
-      joinedAt:     serverTimestamp(),
-    }, { merge: true });
-    return wsId;
-  }
-
-  if (data.members.length >= 10) throw new Error('This lantern is full (10 members maximum).');
-
-  // Add user to workspace members
-  const updatedNames = { ...(data.memberNames || {}), [uid]: displayName || 'Partner' };
-  await updateDoc(doc(db, 'workspaces', wsId), {
-    members:     [...data.members, uid],
-    memberNames: updatedNames,
-  });
-  // Register user → workspace mapping
-  await setDoc(doc(db, 'userProfiles', uid), {
-    workspaceIds: arrayUnion(wsId),
-    joinedAt:     serverTimestamp(),
-  }, { merge: true });
-  return wsId;
-}
+// Replace a workspace's invite code, return the current one
+export const replaceInviteCode = (wsId, options) => replaceCode(db, wsId, options);
 
 // Get workspace info (members, invite code)
 export async function getWorkspaceInfo(wsId) {
   const snap = await getDoc(doc(db, 'workspaces', wsId));
   if (!snap.exists()) return null;
   return { id: snap.id, ...snap.data() };
+}
+
+// Call onChange with the workspace's info now and whenever it changes.
+// Returns a function that stops watching.
+export function watchWorkspace(wsId, onChange) {
+  return onSnapshot(doc(db, 'workspaces', wsId),
+    (snap) => { if (snap.exists()) onChange({ id: snap.id, ...snap.data() }); },
+    (e) => console.error('Stopped watching the workspace', e));
 }
 
 // ── PLACES ───────────────────────────────────────────────────────────────────
@@ -353,6 +310,8 @@ export async function copyTripToWorkspace(trip, toWsId) {
   });
 }
 
+// A transaction fails when offline. A plain delete would wait, then go through
+// later, after the person was told it didn't work.
 export async function deleteTrip(wsId, id) {
-  return deleteDoc(wsDoc(wsId, 'trips', id));
+  return runTransaction(db, async (tx) => { tx.delete(wsDoc(wsId, 'trips', id)); });
 }

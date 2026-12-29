@@ -1,8 +1,30 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
-import { getUserWorkspaces, createWorkspace, joinWorkspace, getWorkspaceInfo } from '../lib/db';
+import {
+  getUserWorkspaces, createWorkspace, joinWorkspace, getWorkspaceInfo, replaceInviteCode,
+  watchWorkspace,
+} from '../lib/db';
 
 const WorkspaceContext = createContext(null);
+
+// A workspace's info, first swapping an invite code from before codes were
+// checked for a new one. If that fails, carry on with the code it has.
+async function loadWorkspace(wsId) {
+  let info;
+  try {
+    info = await getWorkspaceInfo(wsId);
+  } catch (e) {
+    if (e.code === 'permission-denied') return null; // no longer a member: skip it
+    throw e;
+  }
+  if (!info || info.codeVersion === 2) return info;
+  try {
+    return { ...info, inviteCode: await replaceInviteCode(wsId, { onlyIfOld: true }) };
+  } catch (e) {
+    console.error('Could not renew the invite code', e);
+    return info;
+  }
+}
 
 export function WorkspaceProvider({ children }) {
   const { user } = useAuth();
@@ -20,7 +42,7 @@ export function WorkspaceProvider({ children }) {
         setWorkspaceId(null);
         return;
       }
-      const infos = await Promise.all(wsIds.map(id => getWorkspaceInfo(id)));
+      const infos = await Promise.all(wsIds.map(loadWorkspace));
       const valid = infos
         .map((info, i) => info ? { ...info, id: wsIds[i] } : null)
         .filter(Boolean);
@@ -38,6 +60,15 @@ export function WorkspaceProvider({ children }) {
       }
     });
   }, [user]);
+
+  // Keep members and invite code current while the app is open
+  useEffect(() => {
+    if (!workspaceId) return;
+    return watchWorkspace(workspaceId, (info) => {
+      setWorkspaceInfo(info);
+      setWorkspaces(prev => prev.map(w => w.id === info.id ? info : w));
+    });
+  }, [workspaceId]);
 
   const selectWorkspace = (wsId) => {
     const info = workspaces.find(w => w.id === wsId);
@@ -84,6 +115,10 @@ export function WorkspaceProvider({ children }) {
     }
   };
 
+  // Replace the current workspace's invite code (callers show any error).
+  // The new code arrives through watchWorkspace.
+  const handleNewCode = () => replaceInviteCode(workspaceId);
+
   return (
     <WorkspaceContext.Provider value={{
       workspaceId,
@@ -92,6 +127,7 @@ export function WorkspaceProvider({ children }) {
       error,
       onCreate:       handleCreate,
       onJoin:         handleJoin,
+      onNewCode:      handleNewCode,
       onSwitch:       selectWorkspace,
       onShowPicker:   clearSelection,
     }}>
