@@ -2,9 +2,9 @@
 
 **App:** The Goldenest Lantern
 **Date:** December 29, 2026
-**Status:** Approved December 29, 2026
+**Status:** Approved, built and released December 29, 2026
 
-> Keep this file out of the public repo until the new database rules are live. It describes a hole that is still open.
+> The hole described here was closed when the new database rules went live on December 29, 2026.
 
 ## Why
 
