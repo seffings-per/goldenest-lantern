@@ -3,7 +3,7 @@ import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { getPlaces, addPlace, updatePlace, deletePlace } from '../lib/db';
 import { CATEGORIES, NEIGHBORHOODS, STATUS_META, RATED_STATUSES } from '../lib/constants';
-import { geocodeAddress, MAPS_KEY_SET } from '../lib/googlePlaces';
+import { geocodeAddress, fetchGooglePlacePhoto, MAPS_KEY_SET } from '../lib/googlePlaces';
 import { distanceMiles, formatRadius } from '../lib/geo';
 import NavCards from '../components/NavCards';
 import LocationSearchInput from '../components/LocationSearchInput';
@@ -53,6 +53,17 @@ export default function Places() {
     const data = await getPlaces(workspaceId);
     setPlaces(data);
     setLoading(false);
+    // Background: fetch Google photos for any place missing both photos
+    if (MAPS_KEY_SET) {
+      const missing = data.filter(p => !p.photoUrl && !p.googlePhotoUrl);
+      for (const p of missing) {
+        fetchGooglePlacePhoto(p.name, p.address).then(url => {
+          if (!url) return;
+          updatePlace(workspaceId, p.id, { googlePhotoUrl: url });
+          setPlaces(prev => prev.map(x => x.id === p.id ? { ...x, googlePhotoUrl: url } : x));
+        });
+      }
+    }
   };
 
   useEffect(() => { load(); }, [workspaceId]);
@@ -108,7 +119,7 @@ export default function Places() {
 
   const handleUpdate = async (form) => {
     await updatePlace(workspaceId, editing.id, form);
-    await load();
+    setPlaces(prev => prev.map(p => p.id === editing.id ? { ...p, ...form } : p));
     closePlace();
   };
 
@@ -477,6 +488,10 @@ export default function Places() {
           onEdit={() => { setEditing(viewing); setShowForm(true); }}
           onDelete={handleDelete}
           onClose={closePlace}
+          onPhotoUpdate={(id, fields) => {
+            setPlaces(prev => prev.map(p => p.id === id ? { ...p, ...fields } : p));
+            setViewing(v => v ? { ...v, ...fields } : v);
+          }}
         />
       )}
 

@@ -1,6 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { slotSection, parseTime } from '../../lib/itinerary';
+import { CATEGORIES, STATUS_META, RATED_STATUSES, VIBE_OPTIONS } from '../../lib/constants';
 import DayMap from './DayMap';
+import SlotLine from './SlotLine';
 import styles from './TripPlanner.module.css';
 
 const SECTIONS = [
@@ -49,16 +51,26 @@ function fitToText(el) {
 
 // renderAside(day, dayIdx): optional — when given, each day is laid out as a row
 // with the plan on the left and the returned element (e.g. a map) on the right.
-export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPlace, renderAside }) {
+export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPlace, onPhotoUpload, renderAside }) {
   const days = useMemo(() => buildDays(trip), [trip]);
-  const [adding,   setAdding]   = useState(null);   // { dayIdx, section }
-  const [query,    setQuery]    = useState('');
-  const [selected, setSelected] = useState(null);   // { dayIdx, origIdx }
-  const [maps,     setMaps]     = useState(new Set());
+  const [adding,     setAdding]     = useState(null);   // { dayIdx, section }
+  const [query,      setQuery]      = useState('');
+  const [selected,   setSelected]   = useState(null);   // { dayIdx, origIdx }
+  const [maps,       setMaps]       = useState(new Set());
+  const [uploading,  setUploading]  = useState(null);   // origIdx being uploaded
+  const fileRefs = useRef({});
 
   const placeById = useMemo(() => Object.fromEntries(places.map(p => [p.id, p])), [places]);
-  const nameOf = (s) => (s.placeId && s.placeId !== '__custom__' ? placeById[s.placeId]?.name : null) || s.placeName || '—';
-  const hoodOf = (s) => (s.placeId && s.placeId !== '__custom__' ? placeById[s.placeId]?.neighborhood : '') || '';
+  const nameOf  = (s) => (s.placeId && s.placeId !== '__custom__' ? placeById[s.placeId]?.name : null) || s.placeName || '—';
+  const hoodOf  = (s) => (s.placeId && s.placeId !== '__custom__' ? placeById[s.placeId]?.neighborhood : '') || '';
+  const placeOf = (s) => (s.placeId && s.placeId !== '__custom__') ? placeById[s.placeId] : null;
+
+  const handlePhotoFile = async (origIdx, placeId, file) => {
+    if (!file || !onPhotoUpload) return;
+    setUploading(origIdx);
+    try { await onPhotoUpload(placeId, file); }
+    finally { setUploading(null); }
+  };
 
   const save = (newDays) => onChange(newDays);
 
@@ -119,6 +131,12 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
       slots[otherIdx] = { ...a, time: b.time };
       return { ...d, slots };
     }));
+  };
+
+  const setNote = (dayIdx, origIdx, notes) => {
+    save(days.map((d, i) => i === dayIdx
+      ? { ...d, slots: d.slots.map((s, si) => si === origIdx ? { ...s, notes } : s) }
+      : d));
   };
 
   const keepSlot = (dayIdx, origIdx) => {
@@ -199,23 +217,63 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
 
                     {items.map(({ slot, origIdx }, pos) => {
                       const isSel = selected && selected.dayIdx === dayIdx && selected.origIdx === origIdx;
+                      const place = placeOf(slot);
+                      const photo = place?.photoUrl || place?.googlePhotoUrl;
+                      const status = place ? (STATUS_META[place.status || 'want_to_try'] || STATUS_META.want_to_try) : null;
+                      const cats = place ? CATEGORIES.filter(c => (place.categories || []).includes(c.id)).slice(0, 4) : [];
+                      const vibe = place ? VIBE_OPTIONS.find(v => v.id === place.vibe) : null;
                       return (
                         <div key={origIdx}>
                           <button type="button"
                             className={`${styles.item} ${slot.suggested ? styles.itemSuggested : ''} ${isSel ? styles.itemSel : ''}`}
+                            style={status ? { '--sl-color': status.color } : undefined}
                             onClick={() => readOnly
                               ? (slot.placeId && slot.placeId !== '__custom__' && onOpenPlace(slot.placeId))
                               : setSelected(isSel ? null : { dayIdx, origIdx })}>
-                            <span className={styles.itemName}>
-                              {slot.reserved && '📌 '}{nameOf(slot)}
-                            </span>
-                            {(hoodOf(slot) || slot.time || slot.suggested) && (
-                              <span className={styles.itemSub}>
-                                {[slot.time, hoodOf(slot)].filter(Boolean).join(' · ')}
-                                {slot.suggested && <span className={styles.sugTag}>✨ suggested</span>}
+                            {/* Thumbnail */}
+                            <div className={styles.itemThumb}>
+                              {photo
+                                ? <img src={photo} alt="" className={styles.itemThumbImg} />
+                                : <span className={styles.itemThumbPlaceholder}>📍</span>
+                              }
+                            </div>
+                            {/* Info */}
+                            <div className={styles.itemInfo}>
+                              {status && (
+                                <div className={styles.itemStatus}>
+                                  {place.status === 'want_to_try' ? (
+                                    <span className={styles.itemStatusLabel}>Want to try</span>
+                                  ) : (
+                                    <>
+                                      <span className={styles.itemStars}>
+                                        {RATED_STATUSES.map((key, i) => (
+                                          <span key={key} style={{ color: status.color }}>
+                                            {(i + 1) <= (status.stars ?? 0) ? '★' : '☆'}
+                                          </span>
+                                        ))}
+                                      </span>
+                                      <span className={styles.itemStatusLabel}>{status.label}</span>
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                              <span className={styles.itemName}>
+                                {slot.reserved && '📌 '}{nameOf(slot)}
                               </span>
-                            )}
+                              <div className={styles.itemMeta}>
+                                {hoodOf(slot) && <span className={styles.itemHood}>{hoodOf(slot)}</span>}
+                                {(vibe || cats.length > 0) && (
+                                  <span className={styles.itemCats}>
+                                    {vibe && <span>{vibe.icon}</span>}
+                                    {cats.map(c => <span key={c.id}>{c.icon}</span>)}
+                                  </span>
+                                )}
+                              </div>
+                              {slot.time && <span className={styles.itemTime}>{slot.time}</span>}
+                            </div>
                           </button>
+                          <SlotLine key={`${slot.placeId}|${slot.placeName}|${slot.notes || ""}`} slot={slot} place={place} date={day.date} readOnly={readOnly}
+                            onNote={n => setNote(dayIdx, origIdx, n)} />
                           {isSel && (
                             <div className={styles.itemActions}>
                               {items.length > 1 && (
@@ -231,6 +289,21 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                               {slot.placeId && slot.placeId !== '__custom__' && (
                                 <button type="button" className={styles.actBtn}
                                   onClick={() => onOpenPlace(slot.placeId)}>View</button>
+                              )}
+                              {slot.placeId && slot.placeId !== '__custom__' && onPhotoUpload && (
+                                <>
+                                  <button type="button" className={styles.actBtn}
+                                    disabled={uploading === origIdx}
+                                    onClick={() => fileRefs.current[origIdx]?.click()}>
+                                    {uploading === origIdx ? '…' : '📷 Photo'}
+                                  </button>
+                                  <input
+                                    ref={el => { fileRefs.current[origIdx] = el; }}
+                                    type="file" accept="image/*"
+                                    style={{ display: 'none' }}
+                                    onChange={e => handlePhotoFile(origIdx, slot.placeId, e.target.files?.[0])}
+                                  />
+                                </>
                               )}
                               {slot.suggested && (
                                 <button type="button" className={styles.actBtn}

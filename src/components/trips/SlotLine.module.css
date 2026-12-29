@@ -1,0 +1,20 @@
+.wrap { padding: 0.1rem 0.5rem 0.35rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.hours { font-size: 0.72rem; color: var(--text-dim, #9db5b0); line-height: 1.35; }
+.bad { color: #ff8f8f; }
+.warn { color: #f2c94c; }
+.note, .noteText {
+  font-size: 0.78rem; color: var(--text-main, #f6f3ea); min-height: 1.4rem; width: 100%;
+  background: transparent; border: none; border-bottom: 1px dashed rgba(255,255,255,0.28);
+  border-radius: 0; padding: 0.1rem 0; font-family: inherit;
+}
+.note:focus { outline: none; border-bottom-color: var(--gold, #f2c94c); }
+.note::placeholder { color: rgba(255,255,255,0.3); }
+.blank { display: inline-block; min-height: 1.1rem; }
+.noteText:empty, .noteText:has(.blank) { display: none; }
+@media print {
+  .wrap { padding-left: 0; }
+  .hours { color: #333; } .bad { color: #b3261e; } .warn { color: #8a5a00; }
+  .note, .noteText { color: #1a1a1a; border-bottom: 1px solid #999; min-height: 1.5rem; }
+  .note::placeholder { color: transparent; }
+  .noteText:empty, .noteText:has(.blank) { display: block; }
+}

@@ -41,6 +41,10 @@ export const EMPTY_PLACE = {
   // { tripId, tripLabel, date, notes, rating }
   // rating: 'loved' | 'meh' | 'never_again' | null
 
+  // ── Photos ─────────────────────────────────────────────────
+  photoUrl:       '',  // string — user-uploaded photo (Firebase Storage URL)
+  googlePhotoUrl: '',  // string — cached Google Places photo URL
+
   // ── Timestamps (set by db.js via serverTimestamp) ──────────
   // createdAt, updatedAt
 };

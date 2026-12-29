@@ -64,20 +64,39 @@
   width:100%; text-align:left; cursor:pointer;
   background:rgba(255,255,255,0.06);
   border:1px solid rgba(255,255,255,0.08);
-  border-radius:8px; padding:0.4rem 0.55rem;
-  display:flex; flex-direction:column; gap:0.1rem;
+  border-left:3px solid var(--sl-color, rgba(201,168,76,0.5));
+  border-radius:8px; padding:0;
+  display:flex; flex-direction:row; gap:0;
   color:var(--text-main); position:relative;
+  overflow:hidden;
 }
 .item:hover { border-color:rgba(201,168,76,0.45); }
-.itemSel { border-color:var(--gold); }
+.itemSel { border-color:var(--gold) !important; }
 .itemSuggested { border-style:dashed; background:rgba(255,255,255,0.03); }
-.itemName { font-size:0.88rem; line-height:1.25; overflow-wrap:anywhere; }
-.itemSub  { font-size:0.72rem; color:var(--text-dim); }
-.sugTag {
-  margin-left:0.45rem;
-  font-size:0.6rem; letter-spacing:0.05em; text-transform:uppercase;
-  color:rgba(201,168,76,0.8); white-space:nowrap;
+
+/* Thumbnail */
+.itemThumb {
+  width:60px; min-width:60px; align-self:stretch;
+  background:rgba(10,24,80,0.5);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; flex-shrink:0;
 }
+.itemThumbImg { width:100%; height:100%; object-fit:cover; display:block; }
+.itemThumbPlaceholder { font-size:1.1rem; opacity:0.3; }
+
+/* Info column */
+.itemInfo {
+  flex:1; min-width:0; padding:0.4rem 0.5rem;
+  display:flex; flex-direction:column; gap:0.15rem;
+}
+.itemStatus { display:flex; align-items:center; gap:0.3rem; }
+.itemStars { font-size:0.7rem; letter-spacing:-1px; line-height:1; }
+.itemStatusLabel { font-size:0.6rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--sl-color, var(--gold)); opacity:0.85; }
+.itemName { font-size:0.88rem; line-height:1.25; overflow-wrap:anywhere; font-weight:500; }
+.itemMeta { display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap; }
+.itemHood { font-size:0.72rem; color:var(--text-dim); }
+.itemCats { display:flex; gap:0.2rem; font-size:0.82rem; }
+.itemTime { font-size:0.68rem; color:var(--text-dim); }
 
 .itemActions {
   display:flex; flex-wrap:wrap; gap:0.3rem; padding:0.35rem 0 0.15rem;

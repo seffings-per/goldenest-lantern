@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, Component } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect, Component } from 'react';
 import { CATEGORIES, BEST_FOR, NEIGHBORHOODS, STATUS_META, RATED_STATUSES, VIBE_OPTIONS, detectNeighborhood } from '../../lib/constants';
 import { EMPTY_PLACE } from '../../lib/placeSchema';
 import { loadPlacesLib, MAPS_KEY_SET } from '../../lib/googlePlaces';
@@ -58,6 +58,15 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
   };
 
   const isEdit = !!initial.id;
+  const bodyRef = useRef(null);
+  const statusRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!isEdit) return;
+    const body = bodyRef.current;
+    const el   = statusRef.current;
+    if (body && el) body.scrollTop = el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={styles.overlay} onClick={e => e.target === e.currentTarget && onClose()}>
@@ -72,11 +81,11 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
           <button className={styles.closeBtn} onClick={onClose} aria-label="Close">✕</button>
         </div>
 
-        <div className={styles.body}>
+        <div className={styles.body} ref={bodyRef}>
 
           {/* ── Section: The Place ── */}
           <Section label="The Place" glyph="✦">
-            {MAPS_KEY_SET && (
+            {MAPS_KEY_SET && !isEdit && (
               <SearchErrorBoundary>
                 <GooglePlaceSearch onSelect={data => {
                   setForm(f => ({
@@ -143,7 +152,7 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
           </Section>
 
           {/* ── Section: Status ── */}
-          <Section label="Our Relationship" glyph="☽">
+          <Section label="Our Relationship" glyph="☽" sectionRef={statusRef}>
             {/* Want to Try toggle */}
             <button
               type="button"
@@ -403,9 +412,9 @@ function GooglePlaceSearch({ onSelect }) {
   );
 }
 
-function Section({ label, glyph, children }) {
+function Section({ label, glyph, children, sectionRef }) {
   return (
-    <div className={styles.section}>
+    <div className={styles.section} ref={sectionRef}>
       <div className={styles.sectionHeader}>
         <span className={styles.sectionGlyph}>{glyph}</span>
         <span className={styles.sectionLabel}>{label}</span>

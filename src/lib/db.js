@@ -3,7 +3,8 @@ import {
   getDocs, query, orderBy, serverTimestamp,
   getDoc, setDoc, where, writeBatch, arrayUnion
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db, storage } from '../firebase';
 
 // ── Firestore path helpers ────────────────────────────────────────────────────
 // All shared data now lives under workspaces/{workspaceId}/...
@@ -15,7 +16,7 @@ const wsCol = (wsId, col) => collection(db, 'workspaces', wsId, col);
 const wsDoc = (wsId, col, id) => doc(db, 'workspaces', wsId, col, id);
 
 // Fields that describe the place itself (shared globally across all workspaces)
-const GLOBAL_FIELDS = ['name', 'address', 'neighborhood', 'website', 'hours', 'location', 'categories', 'vibe'];
+const GLOBAL_FIELDS = ['name', 'address', 'neighborhood', 'website', 'hours', 'location', 'categories', 'vibe', 'photoUrl', 'googlePhotoUrl'];
 // Fields that represent a workspace's opinion of a place
 const VIEW_FIELDS   = ['status', 'notes', 'bestFor', 'recommendedBy', 'recommendationContext', 'visitHistory'];
 
@@ -186,6 +187,13 @@ export async function updatePlace(wsId, id, data) {
   if (Object.keys(viewData).length)
     updates.push(setDoc(wsDoc(wsId, 'placeViews', id), { ...viewData, updatedAt: serverTimestamp() }, { merge: true }));
   return Promise.all(updates);
+}
+
+export async function uploadPlacePhoto(placeId, file) {
+  const ext = file.type.includes('png') ? 'png' : 'jpg';
+  const r = storageRef(storage, `place-photos/${placeId}.${ext}`);
+  await uploadBytes(r, file, { contentType: file.type });
+  return getDownloadURL(r);
 }
 
 export async function deletePlace(wsId, id) {

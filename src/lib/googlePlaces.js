@@ -56,4 +56,20 @@ export async function geocodeAddress(address) {
   return null;
 }
 
+export async function fetchGooglePlacePhoto(name, address) {
+  if (!MAPS_KEY_SET) return null;
+  try {
+    const { Place } = await loadPlacesLib();
+    const { places } = await Place.searchByText({
+      textQuery: `${name}${address ? ' ' + address : ''} New Orleans LA`,
+      fields: ['photos'],
+      maxResultCount: 1,
+    });
+    if (places?.[0]?.photos?.length) {
+      return places[0].photos[0].getURI({ maxWidth: 600 });
+    }
+  } catch {}
+  return null;
+}
+
 export const MAPS_KEY_SET = !!import.meta.env.VITE_GOOGLE_MAPS_KEY;

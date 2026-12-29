@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { getTrips, getPlacesWithViews, updateTrip } from '../lib/db';
+import { getTrips, getPlacesWithViews, updateTrip, uploadPlacePhoto, updatePlace } from '../lib/db';
 import { STATUS_META } from '../lib/constants';
 import { slotSection, parseTime } from '../lib/itinerary';
+import PlaceDetail from '../components/places/PlaceDetail';
 import TripPlanner from '../components/trips/TripPlanner';
 import TripForm from '../components/trips/TripForm';
 import SummaryMap from '../components/trips/SummaryMap';
@@ -24,6 +25,7 @@ export default function TripSummary() {
   const location = useLocation();
   const [trip,     setTrip]     = useState(null);
   const [places,   setPlaces]   = useState([]);
+  const [viewingPlace, setViewingPlace] = useState(null);
   const [loading,  setLoading]  = useState(true);
   const [editing,  setEditing]  = useState(false);
   const [copying,  setCopying]  = useState(false);
@@ -62,6 +64,12 @@ export default function TripSummary() {
     await updateTrip(workspaceId, tripId, form);
     setTrip(t => ({ ...t, ...form }));
   };
+
+  const handlePhotoUpload = useCallback(async (placeId, file) => {
+    const url = await uploadPlacePhoto(placeId, file);
+    await updatePlace(workspaceId, placeId, { photoUrl: url });
+    setPlaces(prev => prev.map(p => p.id === placeId ? { ...p, photoUrl: url } : p));
+  }, [workspaceId]);
 
   // Map pins for one day, in Morning → Afternoon → Evening order (by time within each)
   const pinsFor = useCallback((day) => (day.slots || [])
@@ -186,7 +194,8 @@ export default function TripSummary() {
           places={places}
           readOnly={readOnly}
           onChange={saveItinerary}
-          onOpenPlace={id => navigate(`/places/${id}`, { state: { returnTo: { path: location.pathname, scrollY: window.scrollY } } })}
+          onOpenPlace={id => setViewingPlace(places.find(p => p.id === id) || null)}
+          onPhotoUpload={handlePhotoUpload}
           renderAside={(day) => <SummaryMap pins={pinsFor(day)} />}
         />
 
@@ -209,6 +218,17 @@ export default function TripSummary() {
           </section>
         )}
       </article>
+
+      {viewingPlace && (
+        <PlaceDetail
+          place={viewingPlace}
+          onClose={() => setViewingPlace(null)}
+          onPhotoUpdate={(id, fields) => {
+            setPlaces(prev => prev.map(p => p.id === id ? { ...p, ...fields } : p));
+            setViewingPlace(v => v ? { ...v, ...fields } : v);
+          }}
+        />
+      )}
 
       {copying && <CopyTripDialog trip={trip} onClose={() => setCopying(false)} />}
 

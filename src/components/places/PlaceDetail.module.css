@@ -101,6 +101,61 @@
   color: var(--text-muted);
 }
 
+/* ── Photo ── */
+.photoSection {
+  margin: -0.25rem 0 0;
+}
+
+.photoWrap {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.photo {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  display: block;
+  border-radius: var(--radius);
+}
+
+.photoChangeBtn {
+  position: absolute;
+  bottom: 0.6rem;
+  right: 0.6rem;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: #fff;
+  font-size: 0.75rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.photoChangeBtn:hover { background: rgba(0,0,0,0.8); }
+
+.photoAddBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1rem;
+  background: rgba(201,168,76,0.06);
+  border: 1px dashed rgba(201,168,76,0.3);
+  border-radius: var(--radius);
+  color: var(--gold-dim);
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.photoAddBtn:hover { background: rgba(201,168,76,0.12); }
+
+.photoAddIcon { font-size: 1.1rem; }
+
 /* ── Body ── */
 .body {
   overflow-y: auto;

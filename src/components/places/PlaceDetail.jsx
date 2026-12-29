@@ -1,10 +1,40 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { CATEGORIES, BEST_FOR, STATUS_META, VIBE_OPTIONS } from '../../lib/constants';
+import { uploadPlacePhoto, updatePlace } from '../../lib/db';
+import { fetchGooglePlacePhoto, MAPS_KEY_SET } from '../../lib/googlePlaces';
+import { useWorkspace } from '../../context/WorkspaceContext';
 import styles from './PlaceDetail.module.css';
 
-export default function PlaceDetail({ place, onEdit, onDelete, onClose }) {
+export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoUpdate }) {
+  const { workspaceId } = useWorkspace();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const status = STATUS_META[place.status] || { label: 'Unrated', icon: '◇', color: '#5a5270', stars: 0 };
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef(null);
+
+  useEffect(() => {
+    if (place.photoUrl || place.googlePhotoUrl || !MAPS_KEY_SET) return;
+    fetchGooglePlacePhoto(place.name, place.address).then(url => {
+      if (!url) return;
+      updatePlace(workspaceId, place.id, { googlePhotoUrl: url });
+      onPhotoUpdate?.(place.id, { googlePhotoUrl: url });
+    });
+  }, [place.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handlePhotoFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadPlacePhoto(place.id, file);
+      await updatePlace(workspaceId, place.id, { photoUrl: url });
+      onPhotoUpdate?.(place.id, { photoUrl: url });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const photo = place.photoUrl || place.googlePhotoUrl;
+  const status = STATUS_META[place.status || 'want_to_try'] || STATUS_META.want_to_try;
   const cats = CATEGORIES.filter(c => (place.categories || []).includes(c.id));
   const vibe = VIBE_OPTIONS.find(v => v.id === place.vibe);
 
@@ -30,6 +60,38 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose }) {
 
         {/* Body */}
         <div className={styles.body}>
+
+          {/* Photo */}
+          <div className={styles.photoSection}>
+            {photo ? (
+              <div className={styles.photoWrap}>
+                <img src={photo} alt={place.name} className={styles.photo} />
+                <button
+                  className={styles.photoChangeBtn}
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                >
+                  {uploading ? 'Uploading…' : '📷 Change Photo'}
+                </button>
+              </div>
+            ) : (
+              <button
+                className={styles.photoAddBtn}
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading}
+              >
+                <span className={styles.photoAddIcon}>📷</span>
+                <span>{uploading ? 'Uploading…' : 'Add Photo'}</span>
+              </button>
+            )}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={handlePhotoFile}
+            />
+          </div>
 
           {/* Categories */}
           {(vibe || cats.length > 0) && (
@@ -143,12 +205,19 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose }) {
           </div>
         ) : (
           <div className={styles.footer}>
-            <button className="btn btn-danger" onClick={() => setConfirmDelete(true)}>
-              ✕ Remove
-            </button>
-            <button className="btn btn-gold" onClick={onEdit}>
-              ✦ Edit Place
-            </button>
+            {onDelete && (
+              <button className="btn btn-danger" onClick={() => setConfirmDelete(true)}>
+                ✕ Remove
+              </button>
+            )}
+            {onEdit && (
+              <button className="btn btn-gold" onClick={onEdit}>
+                ✦ Edit Place
+              </button>
+            )}
+            {!onEdit && !onDelete && (
+              <button className="btn btn-gold" onClick={onClose}>Back to trip</button>
+            )}
           </div>
         )}
 
