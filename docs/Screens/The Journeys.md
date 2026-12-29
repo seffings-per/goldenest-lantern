@@ -23,6 +23,7 @@ Where trips are planned. The rules behind them are in [[Trips]].
 - **Tap a stop** to view the place, move it up or down, move it to another day, or remove it.
 - **Copy** puts a copy in another Lantern. It appears only if you're in more than one.
 - **Print** also saves a PDF.
+- **Delete trip**, at the bottom, asks first, then removes the trip for everyone in the Lantern. It can't be undone.
 
 ## Light the Lanterns
 

@@ -79,6 +79,12 @@
 .ideaNotes { color: var(--text-dim); font-size: 0.82rem; flex-basis: 100%; }
 .logRating { color: var(--text-dim); font-size: 0.8rem; }
 
+/* ── Delete trip ── */
+.deleteArea { margin-top: 2rem; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; text-align: center; }
+.deleteText { color: var(--text-main); font-size: 0.92rem; margin: 0; overflow-wrap: anywhere; }
+.deleteError { color: #ff9b9b; font-size: 0.85rem; margin: 0; }
+.deleteActions { display: flex; gap: 0.6rem; }
+
 @media (max-width: 700px) {
   .page { padding: 1rem 0.75rem 3rem; }
   .sheet { padding: 1rem; }
@@ -87,7 +93,7 @@
 
 /* ── Print: clean one-pager on white ── */
 @media print {
-  .toolbar, .editHint, .addHint { display: none !important; }
+  .toolbar, .editHint, .addHint, .deleteArea { display: none !important; }
   .page { padding: 0; max-width: none; }
   .sheet { background: #fff; border: none; padding: 0; color: #222; }
   .editable { border: none !important; background: none !important; }

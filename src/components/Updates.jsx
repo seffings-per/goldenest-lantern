@@ -9,6 +9,7 @@ const ANNOUNCEMENTS = [
       'Lanterns are more private: only members can see a Lantern, and joining needs its current invite code.',
       'Every Lantern has a new invite code. Old codes no longer work; everyone already in a Lantern stays in.',
       'New code button: tap the lantern at the top to replace your invite code any time.',
+      'Trips can be deleted again: open a trip and tap Delete trip at the bottom.',
     ],
   },
   {

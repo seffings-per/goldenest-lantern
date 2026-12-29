@@ -17,6 +17,14 @@ What we chose and why, newest first.
 - **Also:** any member can make a new code, not only whoever created the Lantern.
 - More in the [[2026-12-29-private-lanterns-design|Private Lanterns design]].
 
+## Deleting a trip asks first, with no undo
+
+*December 29, 2026*
+
+- **Chose:** a button at the bottom of the trip page that asks before deleting. Any member can use it.
+- **Instead of:** a button on the trip list, which is easy to tap by accident, or a trash can with undo, which is a lot more to build.
+- More in the [[2026-12-29-delete-trip-design|Delete a trip design]].
+
 ## Notes live with the code
 
 *December 29, 2026*

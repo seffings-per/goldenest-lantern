@@ -17,6 +17,10 @@ Newest first. Shorter notes for people using the app are under **Updates** on [[
 - Fixed: the Join button stayed stuck after a wrong code.
 - Added automatic tests for the privacy rules and for joining.
 
+**Delete a trip**
+- The **Delete trip** button is back, at the bottom of a trip's page. It had disappeared on December 4.
+- It asks first. If you're offline, it says it didn't work and the trip stays.
+
 **Notes**
 - Started these notes, and corrected the project's instructions file, which still described the June version.
 

@@ -15,7 +15,6 @@ updated: 2026-12-29
 
 The code is still there, but nothing in the app opens it. Were these dropped on purpose?
 
-- [ ] Deleting a trip
 - [ ] Marking a trip completed, then logging and rating what you did
 - [ ] The Court: the people who recommend places
 - [ ] Automatic itinerary suggestions

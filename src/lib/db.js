@@ -1,7 +1,7 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc,
   getDocs, query, orderBy, serverTimestamp,
-  getDoc, setDoc, writeBatch, onSnapshot
+  getDoc, setDoc, writeBatch, onSnapshot, runTransaction
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { createLantern, joinLantern, replaceCode } from './lanterns';
@@ -302,6 +302,8 @@ export async function copyTripToWorkspace(trip, toWsId) {
   });
 }
 
+// A transaction fails when offline. A plain delete would wait, then go through
+// later, after the person was told it didn't work.
 export async function deleteTrip(wsId, id) {
-  return deleteDoc(wsDoc(wsId, 'trips', id));
+  return runTransaction(db, async (tx) => { tx.delete(wsDoc(wsId, 'trips', id)); });
 }
