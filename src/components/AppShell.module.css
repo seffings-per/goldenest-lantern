@@ -232,7 +232,8 @@
 }
 .shareBtn:hover { background: rgba(201, 168, 76, 0.18); }
 
-.copyUrlBtn {
+.copyUrlBtn,
+.newCodeBtn {
   flex: 1;
   padding: 0.45rem 0.4rem;
   background: rgba(59, 130, 246, 0.1);
@@ -246,7 +247,13 @@
   transition: all 0.2s;
   white-space: nowrap;
 }
-.copyUrlBtn:hover { background: rgba(59, 130, 246, 0.18); }
+.copyUrlBtn:hover,
+.newCodeBtn:hover { background: rgba(59, 130, 246, 0.18); }
+.newCodeBtn {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+.newCodeBtn:disabled { opacity: 0.6; cursor: default; }
 
 .installBtn {
   width: 100%;

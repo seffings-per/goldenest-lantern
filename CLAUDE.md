@@ -22,6 +22,8 @@
 ```bash
 npm run dev        # local dev server
 npm run build      # production build → dist/
+npm test           # database rules + joining, on a local test database (needs Java 21+)
+firebase deploy --only firestore:rules   # publish firestore.rules
 firebase deploy --only hosting   # deploy to Firebase
 git add -A && git commit -m "..." && git push   # push to GitHub
 ```
@@ -54,13 +56,20 @@ workspaces/{workspaceId}/
   trips/{tripId}         — trips with itinerary, logistics, and post-trip log
 
 userProfiles/{uid}/
-  workspaceId            — maps a Firebase user to their workspace
+  workspaceIds[]         — the workspaces this user belongs to
   joinedAt
 
 workspaces/{workspaceId}/
   members[]              — array of UIDs
   memberNames{}          — map of uid → display name
   inviteCode             — 6-char uppercase code for joining
+  codeVersion            — 2 once the code is one the rules check; older workspaces
+                           get a new code the next time a member opens the app
+  joins/{uid}            — { code } a member joined with; the rules compare it
+                           with inviteCode
+
+invites/{CODE}           — { workspaceId } the workspace a code opens. Can be looked
+                           up by exact code, never listed.
 ```
 
 ### Place fields (key ones)
@@ -99,7 +108,11 @@ All Firestore reads and writes. Every page goes through these functions — noth
 - `getPlaces / addPlace / updatePlace / deletePlace`
 - `getTrips / addTrip / updateTrip / deleteTrip`
 - `getPeople / addPerson / updatePerson / deletePerson`
-- `createWorkspace / joinWorkspace / getUserWorkspace / getWorkspaceInfo`
+- `createWorkspace / joinWorkspace / replaceInviteCode / getUserWorkspaces / getWorkspaceInfo`
+
+### `src/lib/lanterns.js`
+Creates, joins and re-codes a workspace ("Lantern"). Each takes `db` so `tests/` can run it against a local database; pages use the wrappers in `db.js`.
+- `createLantern / joinLantern / replaceCode / genCode`
 
 ### `src/lib/googlePlaces.js`
 Google Maps API loader wrapper. Loads each library lazily and caches it.
@@ -174,6 +187,9 @@ The browser returns `"HH:MM"` format. `parseTime` handles this because without A
 
 **Firestore workspace isolation**
 Every read/write uses `wsCol(workspaceId, collection)` and `wsDoc(workspaceId, collection, id)`. The `workspaceId` comes from `WorkspaceContext`. Never write directly to a top-level collection — all user data lives under `workspaces/{id}/`.
+
+**Joining a workspace**
+Only members can read a workspace, so someone joining can't look at it first. `joinLantern` finds the id through `invites/{CODE}`, then in one batch saves the code to `joins/{uid}` and adds the user. `firestore.rules` allows that only if the code is current and nothing else changes. Changing any of these three needs the other two checked: run `npm test`.
 
 ---
 

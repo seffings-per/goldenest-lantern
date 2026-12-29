@@ -20,8 +20,13 @@ export default function WorkspacePicker() {
   const handleJoin = async () => {
     if (!code.trim()) return;
     setWorking(true);
-    await onJoin(code);
-    setWorking(false);
+    try {
+      await onJoin(code);
+    } catch {
+      // the message is already in `error`
+    } finally {
+      setWorking(false);
+    }
   };
 
   const memberLine = (ws) => {

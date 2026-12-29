@@ -4,6 +4,14 @@ import styles from './Updates.module.css';
 // Newest first. Add a new entry at the top when something changes.
 const ANNOUNCEMENTS = [
   {
+    date: 'December 29, 2026',
+    items: [
+      'Lanterns are more private: only members can see a Lantern, and joining needs its current invite code.',
+      'Every Lantern has a new invite code. Old codes no longer work; everyone already in a Lantern stays in.',
+      'New code button: tap the lantern at the top to replace your invite code any time.',
+    ],
+  },
+  {
     date: 'December 6, 2026',
     items: [
       'Trips open to a one-page view: title, dates and where you’re staying at the top, then each day’s Morning, Afternoon and Evening with a map of that day’s spots beside it (☀️ morning, 🌤 afternoon, 🌙 evening pins). Tap the title or hotels to edit; 🖨 prints or saves a PDF.',
