@@ -1,0 +1,64 @@
+# Tests, builds and publishes the app whenever main changes.
+# Database rules are not published here: see docs/How it works/Publishing.md
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never stop one halfway
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the two secrets are saved
+        env:
+          MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
+          PUBLISH_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          missing=0
+          [ -n "$MAPS_KEY" ] || { echo "::error::The secret VITE_GOOGLE_MAPS_KEY is missing"; missing=1; }
+          [ -n "$PUBLISH_KEY" ] || { echo "::error::The secret FIREBASE_SERVICE_ACCOUNT is missing"; missing=1; }
+          exit $missing
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Build
+        env:
+          VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
+        run: npm run build
+
+      - name: Publish
+        env:
+          PUBLISH_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/publish-key.json
+        run: |
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$PUBLISH_KEY" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx firebase deploy --only hosting --project goldenest-lantern --non-interactive
+
+      - name: Check the live app is this version
+        run: bash .github/check-live.sh https://goldenest-lantern.web.app dist/index.html

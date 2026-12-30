@@ -14,6 +14,15 @@ What we chose and why, newest first.
 
 Photos must be JPG, PNG or WebP, up to 15 MB. Any signed-in person can add or replace a place's photo, because places are shared by every Lantern. See [[Places and ratings]].
 
+## GitHub publishes the app
+
+*December 30, 2026*
+
+- **Chose:** merging into `main` tests and publishes the app.
+- **Why:** publishing by hand needed one particular computer and chat, and an update that seemed published wasn't.
+- **Not included:** database rules, which are still published by hand.
+- More in [[Publishing]].
+
 ## Invite codes, checked by the database
 
 *December 29, 2026*

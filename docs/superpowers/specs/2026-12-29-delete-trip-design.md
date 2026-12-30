@@ -1,7 +1,7 @@
 # Delete a trip: design
 
 **Date:** December 29, 2026
-**Status:** Approved December 29, 2026
+**Status:** Approved December 29, 2026. Released December 30, 2026
 
 **Why:** the Delete button disappeared on December 4 in an update about accommodations, so there's no way to clear out a mistake, a test trip or an unwanted copy.
 

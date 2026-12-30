@@ -4,7 +4,7 @@ import styles from './Updates.module.css';
 // Newest first. Add a new entry at the top when something changes.
 const ANNOUNCEMENTS = [
   {
-    date: 'December 29, 2026',
+    date: 'December 30, 2026',
     items: [
       'Lanterns are more private: only members can see a Lantern, and joining needs its current invite code.',
       'Every Lantern has a new invite code. Old codes no longer work; everyone already in a Lantern stays in.',

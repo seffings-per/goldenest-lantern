@@ -14,7 +14,12 @@ Newest first. Shorter notes for people using the app are under **Updates** on [[
 - Only JPG, PNG and WebP photos up to 15 MB are accepted, and photos can't be deleted from the app.
 - If a photo can't be used, the app now says why.
 
-## December 29, 2026
+## December 30, 2026
+
+The new database rules went live on December 29, and the rest on December 30.
+
+**Automatic publishing**
+- Merging into `main` now tests and publishes the app. See [[Publishing]].
 
 **Private Lanterns**
 - Only members can see a Lantern, and joining needs its current code.

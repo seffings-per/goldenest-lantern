@@ -23,6 +23,7 @@ A New Orleans guide for small groups. Everyone in a group, called a **Lantern**,
 - [[Lanterns and invite codes]]
 - [[Places and ratings]]
 - [[Trips]]
+- [[Publishing]]: how changes reach the live app
 
 ## Keeping track
 

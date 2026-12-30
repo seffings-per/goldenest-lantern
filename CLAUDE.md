@@ -9,7 +9,7 @@
 The owner isn't a programmer. Use plain English, and follow this for every new feature or change:
 
 1. **Talk it through first.** Say what will change and what it affects, and get a yes to a short design before building (superpowers: brainstorming, then writing-plans).
-2. **Build and test on a branch.** Run `npm test` and `npm run build`. Ask before merging to `main` or deploying.
+2. **Build and test on a branch.** Run `npm test` and `npm run build`. **Merging to `main` publishes the live app** (`.github/workflows/publish.yml`), so ask first. If `firestore.rules` changed, the owner publishes the rules in Firebase before the merge.
 3. **Walk through what changed,** and update the notes in the same change.
 
 **The notes** are an Obsidian vault in `docs/`, starting at `docs/Goldenest Lantern.md`. With every change, add an entry to `Changes.md` and update the screen or How it works note it affects. Record choices in `Decisions.md` and loose ends in `Open questions.md`. Link notes with `[[wikilinks]]`. Changes people will notice also go in `src/components/Updates.jsx`.
@@ -39,7 +39,7 @@ npm run build      # production build → dist/
 npm test           # database rules + joining, on a local test database (needs Java 21+)
 firebase deploy --only firestore:rules   # publish firestore.rules
 firebase deploy --only storage   # publish storage.rules (photo uploads)
-firebase deploy --only hosting   # deploy to Firebase
+firebase deploy --only hosting   # deploy by hand; normally merging to main does this
 git add -A && git commit -m "..." && git push   # push to GitHub
 ```
 

@@ -2,7 +2,7 @@
 
 **App:** The Goldenest Lantern
 **Date:** December 29, 2026
-**Status:** Approved, built and released December 29, 2026
+**Status:** Approved December 29, 2026. Released December 30, 2026
 
 > The hole described here was closed when the new database rules went live on December 29, 2026.
 
