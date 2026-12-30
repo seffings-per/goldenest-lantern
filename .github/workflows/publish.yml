@@ -1,5 +1,5 @@
 # Tests, builds and publishes the app whenever main changes.
-# Database rules are not published here: see docs/How it works/Publishing.md
+# Database and photo rules are not published here: the owner publishes them by hand.
 name: Publish
 
 on:

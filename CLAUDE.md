@@ -9,10 +9,12 @@
 The owner isn't a programmer. Use plain English, and follow this for every new feature or change:
 
 1. **Talk it through first.** Say what will change and what it affects, and get a yes to a short design before building (superpowers: brainstorming, then writing-plans).
-2. **Build and test on a branch.** Run `npm test` and `npm run build`. **Merging to `main` publishes the live app** (`.github/workflows/publish.yml`), so ask first. If `firestore.rules` changed, the owner publishes the rules in Firebase before the merge.
+2. **Build and test on a branch.** Run `npm test` and `npm run build`. **Merging to `main` publishes the live app** (`.github/workflows/publish.yml`), so ask first. If `firestore.rules` or `storage.rules` changed, the owner publishes the rules in Firebase before the merge.
 3. **Walk through what changed,** and update the notes in the same change.
 
-**The notes** are an Obsidian vault in `docs/`, starting at `docs/Goldenest Lantern.md`. With every change, add an entry to `Changes.md` and update the screen or How it works note it affects. Record choices in `Decisions.md` and loose ends in `Open questions.md`. Link notes with `[[wikilinks]]`. Changes people will notice also go in `src/components/Updates.jsx`.
+**The notes** live outside this repo, in the owner's main Obsidian vault on their computer: `OneDrive\Documents\Obsidian Vault\Goldenest Lantern` in their user folder, starting at `Goldenest Lantern.md`. Read them before starting work. With every change, add an entry to `Changes.md` and update the screen or How it works note it affects. Record choices in `Decisions.md` and loose ends in `Open questions.md`. Save designs and plans in `Designs/`, not in `docs/`. Several apps share the vault and some note names repeat, so link with the full path: `[[Goldenest Lantern/Decisions|Decisions]]`.
+
+**Can't reach the vault** (a cloud session, for example)? Don't recreate `docs/`. Give the owner the note text at the end, so a chat on their computer can add it. Changes people will notice also go in `src/components/Updates.jsx`.
 
 **This repo is public.** Keep names, trip details, invite codes and unfixed security problems out of it.
 
@@ -217,4 +219,4 @@ Only members can read a workspace, so someone joining can't look at it first. `j
 
 ## What the app does
 
-See `docs/Goldenest Lantern.md` and the notes it links to.
+See the notes in the vault, described at the top of this file.

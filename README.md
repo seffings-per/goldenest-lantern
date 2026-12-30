@@ -2,7 +2,6 @@
 
 A New Orleans guide for small groups: places, trips and a little fortune-telling. Live at https://goldenest-lantern.web.app
 
-- **What it does and why:** open the `docs` folder in [Obsidian](https://obsidian.md) and start at *Goldenest Lantern*
 - **How the code works:** [CLAUDE.md](CLAUDE.md)
 
 ```bash

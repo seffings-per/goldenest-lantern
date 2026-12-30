@@ -23,7 +23,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-
-# Obsidian's own settings
-docs/.obsidian/
-docs/.trash/
