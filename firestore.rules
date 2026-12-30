@@ -10,8 +10,28 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ── Global places ─────────────────────────────────────────
+    // Everyone signed in sees every place. Only the workspace that added one
+    // can change or remove it. Places with no addedBy are older; the workspace
+    // named in settings/places looks after them.
     match /places/{placeId} {
-      allow read, create, update, delete: if request.auth != null;
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && isMember(request.resource.data.addedBy);
+      allow update: if request.auth != null
+        && looksAfter(resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['addedBy']);
+      allow delete: if request.auth != null && looksAfter(resource.data);
+
+      function looksAfter(place) {
+        return 'addedBy' in place
+          ? isMember(place.addedBy)
+          : isMember(get(/databases/$(database)/documents/settings/places).data.caretaker);
+      }
+    }
+
+    // { caretaker: workspaceId }. Set by hand in the Firebase console only.
+    match /settings/places {
+      allow get: if request.auth != null;
     }
 
     // ── Feedback (The Planchette) ─────────────────────────────
@@ -87,6 +107,10 @@ service cloud.firestore {
         allow read, write: if request.auth != null
           && request.auth.uid in workspace(workspaceId).members;
       }
+    }
+
+    function isMember(id) {
+      return request.auth.uid in workspace(id).members;
     }
 
     // A workspace's data now, and as it will be once this write is done

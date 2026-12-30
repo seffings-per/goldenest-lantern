@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "firebase emulators:exec --only firestore --project demo-lantern \"node --test --test-concurrency=1 tests/*.test.mjs\""
+    "test": "firebase emulators:exec --only firestore,storage --project demo-lantern \"node --test --test-concurrency=1 tests/*.test.mjs\""
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^1.16.10",

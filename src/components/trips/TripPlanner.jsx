@@ -301,7 +301,7 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                                 <button type="button" className={styles.actBtn}
                                   onClick={() => onOpenPlace(slot.placeId)}>View</button>
                               )}
-                              {slot.placeId && slot.placeId !== '__custom__' && onPhotoUpload && (
+                              {place?.canChange && onPhotoUpload && (
                                 <>
                                   <button type="button" className={styles.actBtn}
                                     disabled={uploading === origIdx}

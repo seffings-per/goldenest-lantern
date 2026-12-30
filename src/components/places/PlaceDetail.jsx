@@ -14,7 +14,7 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoU
   const fileRef = useRef(null);
 
   useEffect(() => {
-    if (place.photoUrl || place.googlePhotoUrl || !MAPS_KEY_SET) return;
+    if (!place.canChange || place.photoUrl || place.googlePhotoUrl || !MAPS_KEY_SET) return;
     fetchGooglePlacePhoto(place.name, place.address).then(url => {
       if (!url) return;
       updatePlace(workspaceId, place.id, { googlePhotoUrl: url });
@@ -70,18 +70,18 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoU
         {/* Body */}
         <div className={styles.body}>
 
-          {/* Photo */}
-          <div className={styles.photoSection}>
+          {/* Photo: only whoever looks after the place can add or change it */}
+          {(photo || place.canChange) && <div className={styles.photoSection}>
             {photo ? (
               <div className={styles.photoWrap}>
                 <img src={photo} alt={place.name} className={styles.photo} />
-                <button
+                {place.canChange && <button
                   className={styles.photoChangeBtn}
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
                 >
                   {uploading ? 'Uploading…' : '📷 Change Photo'}
-                </button>
+                </button>}
               </div>
             ) : (
               <button
@@ -101,7 +101,7 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoU
               onChange={handlePhotoFile}
             />
             {photoError && <p className={styles.photoError} role="alert">{photoError}</p>}
-          </div>
+          </div>}
 
           {/* Categories */}
           {(vibe || cats.length > 0) && (
@@ -222,7 +222,7 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoU
             )}
             {onEdit && (
               <button className="btn btn-gold" onClick={onEdit}>
-                ✦ Edit Place
+                {place.canChange ? '✦ Edit Place' : '✦ Edit Rating & Notes'}
               </button>
             )}
             {!onEdit && !onDelete && (

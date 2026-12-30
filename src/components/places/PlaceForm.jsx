@@ -58,11 +58,13 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
   };
 
   const isEdit = !!initial.id;
+  // Another Lantern added this place: only our own rating and notes can change
+  const opinionOnly = isEdit && !initial.canChange;
   const bodyRef = useRef(null);
   const statusRef = useRef(null);
 
   useLayoutEffect(() => {
-    if (!isEdit) return;
+    if (!isEdit || opinionOnly) return;
     const body = bodyRef.current;
     const el   = statusRef.current;
     if (body && el) body.scrollTop = el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12;
@@ -76,15 +78,19 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
         <div className={styles.header}>
           <div className={styles.headerText}>
             <span className={styles.headerIcon}>📍</span>
-            <h2 className={styles.title}>{isEdit ? 'Edit Place' : 'Add a Place'}</h2>
+            <h2 className={styles.title}>{opinionOnly ? initial.name : isEdit ? 'Edit Place' : 'Add a Place'}</h2>
           </div>
           <button className={styles.closeBtn} onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <div className={styles.body} ref={bodyRef}>
 
+          {opinionOnly && (
+            <p className={styles.opinionHint}>Another Lantern added this place. You can change your own rating and notes.</p>
+          )}
+
           {/* ── Section: The Place ── */}
-          <Section label="The Place" glyph="✦">
+          {!opinionOnly && <Section label="The Place" glyph="✦">
             {MAPS_KEY_SET && !isEdit && (
               <SearchErrorBoundary>
                 <GooglePlaceSearch onSelect={data => {
@@ -149,7 +155,7 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
                 rows={3}
               />
             </FormField>
-          </Section>
+          </Section>}
 
           {/* ── Section: Status ── */}
           <Section label="Our Relationship" glyph="☽" sectionRef={statusRef}>
@@ -190,7 +196,7 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
           </Section>
 
           {/* ── Section: Vibe ── */}
-          <Section label="Vibe" glyph="✦">
+          {!opinionOnly && <Section label="Vibe" glyph="✦">
             <div className={styles.vibeRow}>
               {VIBE_OPTIONS.map(v => (
                 <button
@@ -204,10 +210,10 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
                 </button>
               ))}
             </div>
-          </Section>
+          </Section>}
 
           {/* ── Section: Categories ── */}
-          <Section label="Essence" glyph="🔮">
+          {!opinionOnly && <Section label="Essence" glyph="🔮">
             <div className={styles.checkGrid}>
               {CATEGORIES.map(cat => (
                 <label
@@ -224,7 +230,7 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
                 </label>
               ))}
             </div>
-          </Section>
+          </Section>}
 
           {/* ── Section: Best For ── */}
           <Section label="Best For" glyph="✦">
@@ -299,7 +305,7 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
                       setSaving(true);
                       try { await onUpdateExisting(d.id, form); } catch { setError('Something went wrong.'); setSaving(false); }
                     }}>
-                    Update that place
+                    {d.canChange ? 'Update that place' : 'Save our rating and notes there'}
                   </button>
                   <button type="button" className={`${styles.dupeBtn} ${styles.dupeBtnSecondary}`}
                     onClick={() => setDupeDismissed(true)}>

@@ -1,12 +1,14 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // One photo per place, named {placeId}.jpg or .png. Places are shared by every
-    // Lantern, so any signed-in person can add or replace one. Nobody can delete.
+    // Every upload gets its own new name, and an existing photo can't be replaced
+    // or deleted. Which photo a place shows is part of the place, so
+    // firestore.rules decides who can change it.
     // Keep the types and size in step with src/lib/photos.js.
     match /place-photos/{photoId} {
       allow get: if true;
-      allow create, update: if request.auth != null
+      allow create: if request.auth != null
+        && resource == null
         && photoId.matches('[A-Za-z0-9_-]+[.](jpg|png)')
         && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp']
         && request.resource.size > 0

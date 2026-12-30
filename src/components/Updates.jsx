@@ -11,6 +11,7 @@ const ANNOUNCEMENTS = [
       'New code button: tap the lantern at the top to replace your invite code any time.',
       'Trips can be deleted again: open a trip and tap Delete trip at the bottom.',
       'Places can have photos, and each trip stop shows that day’s opening hours, with a warning if the place is closed at that time.',
+      'Only the Lantern that added a place can change its details or photo, or remove it. Everyone can still see it, rate it and add their own notes.',
     ],
   },
   {

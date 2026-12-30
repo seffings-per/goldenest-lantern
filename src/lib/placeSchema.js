@@ -45,6 +45,10 @@ export const EMPTY_PLACE = {
   photoUrl:       '',  // string — user-uploaded photo (Firebase Storage URL)
   googlePhotoUrl: '',  // string — cached Google Places photo URL
 
+  // ── Set by placeStore.js, never by the form ────────────────
+  // addedBy    — the workspace that added it; only its members can change the facts
+  // canChange  — not saved: whether the current workspace may edit or remove it
+
   // ── Timestamps (set by db.js via serverTimestamp) ──────────
   // createdAt, updatedAt
 };

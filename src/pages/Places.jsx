@@ -53,9 +53,9 @@ export default function Places() {
     const data = await getPlaces(workspaceId);
     setPlaces(data);
     setLoading(false);
-    // Background: fetch Google photos for any place missing both photos
+    // Background: fetch Google photos for any place we look after that has neither photo
     if (MAPS_KEY_SET) {
-      const missing = data.filter(p => !p.photoUrl && !p.googlePhotoUrl);
+      const missing = data.filter(p => p.canChange && !p.photoUrl && !p.googlePhotoUrl);
       for (const p of missing) {
         fetchGooglePlacePhoto(p.name, p.address).then(url => {
           if (!url) return;
@@ -118,7 +118,7 @@ export default function Places() {
   };
 
   const handleUpdate = async (form) => {
-    await updatePlace(workspaceId, editing.id, form);
+    await updatePlace(workspaceId, editing.id, form, { opinionOnly: !editing.canChange });
     setPlaces(prev => prev.map(p => p.id === editing.id ? { ...p, ...form } : p));
     closePlace();
   };
@@ -134,7 +134,8 @@ export default function Places() {
   };
 
   const handleLocationUpdate = async (placeId, loc) => {
-    await updatePlace(workspaceId, placeId, { location: loc });
+    // Another Lantern's place: show the spot, but it isn't ours to save
+    if (places.find(p => p.id === placeId)?.canChange) await updatePlace(workspaceId, placeId, { location: loc });
     setPlaces(prev => prev.map(p => p.id === placeId ? { ...p, location: loc } : p));
   };
 
@@ -473,7 +474,7 @@ export default function Places() {
           existingPlaces={editing ? [] : places}
           onSave={editing ? handleUpdate : handleAdd}
           onUpdateExisting={async (id, data) => {
-            await updatePlace(workspaceId, id, data);
+            await updatePlace(workspaceId, id, data, { opinionOnly: !places.find(p => p.id === id)?.canChange });
             await load();
             setShowForm(false);
             setEditing(null);
@@ -486,7 +487,7 @@ export default function Places() {
         <PlaceDetail
           place={viewing}
           onEdit={() => { setEditing(viewing); setShowForm(true); }}
-          onDelete={handleDelete}
+          onDelete={viewing.canChange ? handleDelete : undefined}
           onClose={closePlace}
           onPhotoUpdate={(id, fields) => {
             setPlaces(prev => prev.map(p => p.id === id ? { ...p, ...fields } : p));

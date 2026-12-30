@@ -131,6 +131,10 @@ All Firestore reads and writes. Every page goes through these functions — noth
 - `getPeople / addPerson / updatePerson / deletePerson`
 - `createWorkspace / joinWorkspace / replaceInviteCode / getUserWorkspaces / getWorkspaceInfo / watchWorkspace`
 
+### `src/lib/placeStore.js`
+Saves places. Every workspace sees every place, but only the one in a place's `addedBy` can change or remove it. Places with no `addedBy` are looked after by the workspace in `settings/places` `{ caretaker }`, set by hand in the Firebase console. `firestore.rules` enforces it. Takes `db`, like `lanterns.js`.
+- `createPlace / savePlace / removePlace / canChangePlace / getCaretaker`
+
 ### `src/lib/lanterns.js`
 Creates, joins and re-codes a workspace ("Lantern"). Each takes `db` so `tests/` can run it against a local database; pages use the wrappers in `db.js`.
 - `createLantern / joinLantern / replaceCode / genCode`

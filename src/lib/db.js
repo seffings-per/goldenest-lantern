@@ -6,6 +6,7 @@ import {
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db, storage } from '../firebase';
 import { createLantern, joinLantern, replaceCode } from './lanterns';
+import { canChangePlace, createPlace, getCaretaker, removePlace, savePlace, splitPlaceData } from './placeStore';
 
 // ── Firestore path helpers ────────────────────────────────────────────────────
 // All shared data now lives under workspaces/{workspaceId}/...
@@ -15,11 +16,6 @@ import { createLantern, joinLantern, replaceCode } from './lanterns';
 
 const wsCol = (wsId, col) => collection(db, 'workspaces', wsId, col);
 const wsDoc = (wsId, col, id) => doc(db, 'workspaces', wsId, col, id);
-
-// Fields that describe the place itself (shared globally across all workspaces)
-const GLOBAL_FIELDS = ['name', 'address', 'neighborhood', 'website', 'hours', 'location', 'categories', 'vibe', 'photoUrl', 'googlePhotoUrl'];
-// Fields that represent a workspace's opinion of a place
-const VIEW_FIELDS   = ['status', 'notes', 'bestFor', 'recommendedBy', 'recommendationContext', 'visitHistory'];
 
 // ── WORKSPACE MANAGEMENT ─────────────────────────────────────────────────────
 
@@ -68,18 +64,10 @@ export function watchWorkspace(wsId, onChange) {
 
 // ── PLACES ───────────────────────────────────────────────────────────────────
 
-function splitPlaceData(data) {
-  const global = {}, view = {};
-  for (const [k, v] of Object.entries(data)) {
-    if (GLOBAL_FIELDS.includes(k))      global[k] = v;
-    else if (VIEW_FIELDS.includes(k))   view[k] = v;
-  }
-  return { global, view };
-}
-
 const VIBE_FROM_CAT = { dive: 'dice', cheap: 'dice', nice: 'sparkle', fancy: 'diamond' };
 
-function mergePlaceDoc(id, globalData, viewData) {
+// canChange: whether this workspace may edit the place's facts or remove it
+function mergePlaceDoc(id, globalData, viewData, canChange) {
   const merged = { id, ...globalData, ...(viewData || {}) };
   if (!merged.vibe) {
     const cats = merged.categories || [];
@@ -88,6 +76,7 @@ function mergePlaceDoc(id, globalData, viewData) {
     }
   }
   merged.categories = (merged.categories || []).filter(c => !Object.keys(VIBE_FROM_CAT).includes(c));
+  merged.canChange = canChange;
   return merged;
 }
 
@@ -99,65 +88,41 @@ export async function getPlaces(wsId) {
   const oldSnap = await getDocs(wsCol(wsId, 'places'));
   if (!oldSnap.empty) await _migrateOldPlaces(wsId, oldSnap.docs);
 
-  const [globalSnap, viewSnap] = await Promise.all([
+  const [globalSnap, viewSnap, caretaker] = await Promise.all([
     getDocs(collection(db, 'places')),
     getDocs(wsCol(wsId, 'placeViews')),
+    getCaretaker(db),
   ]);
   const viewMap = {};
   viewSnap.docs.forEach(d => { viewMap[d.id] = d.data(); });
   return globalSnap.docs
-    .map(d => mergePlaceDoc(d.id, d.data(), viewMap[d.id]))
+    .map(d => mergePlaceDoc(d.id, d.data(), viewMap[d.id], canChangePlace(d.data(), wsId, caretaker)))
     .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 }
 
 // All global places merged with this workspace's views — used by trip pages
 // so the itinerary engine and trip slot dropdown see every place anyone has added.
 export async function getPlacesWithViews(wsId) {
-  const [globalSnap, viewSnap] = await Promise.all([
+  const [globalSnap, viewSnap, caretaker] = await Promise.all([
     getDocs(query(collection(db, 'places'), orderBy('name', 'asc'))),
     getDocs(wsCol(wsId, 'placeViews')),
+    getCaretaker(db),
   ]);
   const viewMap = {};
   viewSnap.docs.forEach(d => { viewMap[d.id] = d.data(); });
-  return globalSnap.docs.map(d => mergePlaceDoc(d.id, d.data(), viewMap[d.id]));
+  return globalSnap.docs.map(d => mergePlaceDoc(d.id, d.data(), viewMap[d.id], canChangePlace(d.data(), wsId, caretaker)));
 }
 
-export async function addPlace(wsId, place) {
-  const { global: globalData, view: viewData } = splitPlaceData(place);
-  const placeRef = doc(collection(db, 'places'));
-  const batch = writeBatch(db);
-  batch.set(placeRef, { ...globalData, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-  batch.set(wsDoc(wsId, 'placeViews', placeRef.id), {
-    ...viewData,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-  await batch.commit();
-  return placeRef;
-}
+export const addPlace    = (wsId, place) => createPlace(db, wsId, place);
+export const updatePlace = (wsId, id, data, options) => savePlace(db, wsId, id, data, options);
+export const deletePlace = (wsId, id) => removePlace(db, wsId, id);
 
-export async function updatePlace(wsId, id, data) {
-  const { global: globalData, view: viewData } = splitPlaceData(data);
-  const updates = [];
-  if (Object.keys(globalData).length)
-    updates.push(updateDoc(doc(db, 'places', id), { ...globalData, updatedAt: serverTimestamp() }));
-  if (Object.keys(viewData).length)
-    updates.push(setDoc(wsDoc(wsId, 'placeViews', id), { ...viewData, updatedAt: serverTimestamp() }, { merge: true }));
-  return Promise.all(updates);
-}
-
+// Each upload gets a new name: storage.rules never lets a photo be replaced
 export async function uploadPlacePhoto(placeId, file) {
   const ext = file.type.includes('png') ? 'png' : 'jpg';
-  const r = storageRef(storage, `place-photos/${placeId}.${ext}`);
+  const r = storageRef(storage, `place-photos/${placeId}-${crypto.randomUUID()}.${ext}`);
   await uploadBytes(r, file, { contentType: file.type });
   return getDownloadURL(r);
-}
-
-export async function deletePlace(wsId, id) {
-  const batch = writeBatch(db);
-  batch.delete(doc(db, 'places', id));
-  batch.delete(wsDoc(wsId, 'placeViews', id));
-  return batch.commit();
 }
 
 // One-time migration: re-detect neighborhood from coordinates for all global places.
@@ -195,6 +160,7 @@ async function _migrateOldPlaces(wsId, oldDocs) {
     const newPlaceRef = doc(db, 'places', oldDoc.id);
     batch.set(newPlaceRef, {
       ...globalData,
+      addedBy: wsId,
       createdAt: data.createdAt || serverTimestamp(),
       updatedAt: data.updatedAt || serverTimestamp(),
     });
