@@ -4,6 +4,7 @@ import { CATEGORIES, STATUS_META, RATED_STATUSES, VIBE_OPTIONS } from '../../lib
 import DayMap from './DayMap';
 import SlotLine from './SlotLine';
 import styles from './TripPlanner.module.css';
+import { PHOTO_ACCEPT, PHOTO_FAILED, photoProblem } from '../../lib/photos';
 
 const SECTIONS = [
   { id: 'morning',   label: 'Morning',   icon: '☀️' },
@@ -58,6 +59,7 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
   const [selected,   setSelected]   = useState(null);   // { dayIdx, origIdx }
   const [maps,       setMaps]       = useState(new Set());
   const [uploading,  setUploading]  = useState(null);   // origIdx being uploaded
+  const [photoError, setPhotoError] = useState(null);   // { slotKey, text }
   const fileRefs = useRef({});
 
   const placeById = useMemo(() => Object.fromEntries(places.map(p => [p.id, p])), [places]);
@@ -65,10 +67,19 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
   const hoodOf  = (s) => (s.placeId && s.placeId !== '__custom__' ? placeById[s.placeId]?.neighborhood : '') || '';
   const placeOf = (s) => (s.placeId && s.placeId !== '__custom__') ? placeById[s.placeId] : null;
 
-  const handlePhotoFile = async (origIdx, placeId, file) => {
+  const handlePhotoFile = async (slotKey, origIdx, placeId, input) => {
+    const file = input.files?.[0];
+    input.value = '';   // so the same photo can be picked again
     if (!file || !onPhotoUpload) return;
+    const problem = photoProblem(file);
+    setPhotoError(problem ? { slotKey, text: problem } : null);
+    if (problem) return;
     setUploading(origIdx);
     try { await onPhotoUpload(placeId, file); }
+    catch (err) {
+      console.error('Failed to upload photo', err);
+      setPhotoError({ slotKey, text: PHOTO_FAILED });
+    }
     finally { setUploading(null); }
   };
 
@@ -299,10 +310,13 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                                   </button>
                                   <input
                                     ref={el => { fileRefs.current[origIdx] = el; }}
-                                    type="file" accept="image/*"
+                                    type="file" accept={PHOTO_ACCEPT}
                                     style={{ display: 'none' }}
-                                    onChange={e => handlePhotoFile(origIdx, slot.placeId, e.target.files?.[0])}
+                                    onChange={e => handlePhotoFile(`${dayIdx}-${origIdx}`, origIdx, slot.placeId, e.target)}
                                   />
+                                  {photoError?.slotKey === `${dayIdx}-${origIdx}` && (
+                                    <p className={styles.photoError} role="alert">{photoError.text}</p>
+                                  )}
                                 </>
                               )}
                               {slot.suggested && (

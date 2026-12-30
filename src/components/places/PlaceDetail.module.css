@@ -155,6 +155,7 @@
 .photoAddBtn:hover { background: rgba(201,168,76,0.12); }
 
 .photoAddIcon { font-size: 1.1rem; }
+.photoError { color: #ff9b9b; font-size: 0.85rem; margin: 0.5rem 0 0; }
 
 /* ── Body ── */
 .body {

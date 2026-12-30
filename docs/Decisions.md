@@ -1,12 +1,18 @@
 ---
 tags:
   - decisions
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Decisions
 
 What we chose and why, newest first.
+
+## Photo limits, checked by the storage rules
+
+*December 30, 2026*
+
+Photos must be JPG, PNG or WebP, up to 15 MB. Any signed-in person can add or replace a place's photo, because places are shared by every Lantern. See [[Places and ratings]].
 
 ## Invite codes, checked by the database
 

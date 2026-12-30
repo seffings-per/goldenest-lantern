@@ -38,6 +38,7 @@ npm run dev        # local dev server
 npm run build      # production build → dist/
 npm test           # database rules + joining, on a local test database (needs Java 21+)
 firebase deploy --only firestore:rules   # publish firestore.rules
+firebase deploy --only storage   # publish storage.rules (photo uploads)
 firebase deploy --only hosting   # deploy to Firebase
 git add -A && git commit -m "..." && git push   # push to GitHub
 ```

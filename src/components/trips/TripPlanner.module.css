@@ -182,3 +182,5 @@
   .dayDate { color:#7a5a12; }
   .bandLabel, .itemSub, .travel { color:#555; }
 }
+
+.photoError { flex-basis: 100%; color: #ff9b9b; font-size: 0.82rem; margin: 0; }

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { CATEGORIES, BEST_FOR, STATUS_META, VIBE_OPTIONS } from '../../lib/constants';
 import { uploadPlacePhoto, updatePlace } from '../../lib/db';
+import { PHOTO_ACCEPT, PHOTO_FAILED, photoProblem } from '../../lib/photos';
 import { fetchGooglePlacePhoto, MAPS_KEY_SET } from '../../lib/googlePlaces';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import styles from './PlaceDetail.module.css';
@@ -9,6 +10,7 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoU
   const { workspaceId } = useWorkspace();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState('');
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -22,12 +24,19 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoU
 
   const handlePhotoFile = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';   // so the same photo can be picked again
     if (!file) return;
+    const problem = photoProblem(file);
+    setPhotoError(problem);
+    if (problem) return;
     setUploading(true);
     try {
       const url = await uploadPlacePhoto(place.id, file);
       await updatePlace(workspaceId, place.id, { photoUrl: url });
       onPhotoUpdate?.(place.id, { photoUrl: url });
+    } catch (err) {
+      console.error('Failed to upload photo', err);
+      setPhotoError(PHOTO_FAILED);
     } finally {
       setUploading(false);
     }
@@ -87,10 +96,11 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoU
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept={PHOTO_ACCEPT}
               style={{ display: 'none' }}
               onChange={handlePhotoFile}
             />
+            {photoError && <p className={styles.photoError} role="alert">{photoError}</p>}
           </div>
 
           {/* Categories */}

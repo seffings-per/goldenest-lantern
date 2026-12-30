@@ -1,12 +1,18 @@
 ---
 tags:
   - changes
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Changes
 
 Newest first. Shorter notes for people using the app are under **Updates** on [[The Oracle]].
+
+## December 30, 2026
+
+**Photo uploads**
+- Only JPG, PNG and WebP photos up to 15 MB are accepted, and photos can't be deleted from the app.
+- If a photo can't be used, the app now says why.
 
 ## December 29, 2026
 
