@@ -2,24 +2,31 @@ import { useState, useEffect, useRef } from 'react';
 import { CATEGORIES, BEST_FOR, STATUS_META, VIBE_OPTIONS } from '../../lib/constants';
 import { uploadPlacePhoto, updatePlace } from '../../lib/db';
 import { PHOTO_ACCEPT, PHOTO_FAILED, photoProblem } from '../../lib/photos';
-import { fetchGooglePlacePhoto, MAPS_KEY_SET } from '../../lib/googlePlaces';
+import { findGooglePhoto, MAPS_KEY_SET } from '../../lib/googlePlaces';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import styles from './PlaceDetail.module.css';
 
 export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoUpdate }) {
   const { workspaceId } = useWorkspace();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [googlePhoto, setGooglePhoto] = useState(null);   // { id, url }, only while this is open
   const [uploading, setUploading] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const fileRef = useRef(null);
 
   useEffect(() => {
-    if (!place.canChange || place.photoUrl || place.googlePhotoUrl || !MAPS_KEY_SET) return;
-    fetchGooglePlacePhoto(place.name, place.address).then(url => {
-      if (!url) return;
-      updatePlace(workspaceId, place.id, { googlePhotoUrl: url });
-      onPhotoUpdate?.(place.id, { googlePhotoUrl: url });
+    if (place.photoUrl || !MAPS_KEY_SET) return;
+    let closed = false;
+    findGooglePhoto(place).then(found => {
+      if (closed || !found) return;
+      setGooglePhoto({ id: place.id, url: found.url });
+      const { googlePlaceId } = found;
+      if (!place.canChange || googlePlaceId === place.googlePlaceId) return;
+      updatePlace(workspaceId, place.id, { googlePlaceId })
+        .catch(err => console.warn('Could not save the Google ID', err));
+      onPhotoUpdate?.(place.id, { googlePlaceId });
     });
+    return () => { closed = true; };
   }, [place.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePhotoFile = async (e) => {
@@ -42,7 +49,7 @@ export default function PlaceDetail({ place, onEdit, onDelete, onClose, onPhotoU
     }
   };
 
-  const photo = place.photoUrl || place.googlePhotoUrl;
+  const photo = place.photoUrl || (googlePhoto?.id === place.id ? googlePhoto.url : null);
   const status = STATUS_META[place.status || 'want_to_try'] || STATUS_META.want_to_try;
   const cats = CATEGORIES.filter(c => (place.categories || []).includes(c.id));
   const vibe = VIBE_OPTIONS.find(v => v.id === place.vibe);

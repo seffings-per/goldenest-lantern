@@ -64,7 +64,8 @@ If this key is missing, all Google Maps features gracefully hide themselves (gua
 ```
 places/{placeId}         — GLOBAL place facts: name, address, neighborhood, website,
                            hours, location, categories, vibe, photoUrl,
-                           googlePhotoUrl. Shared across all workspaces.
+                           googlePlaceId. Shared across all workspaces. Older ones may
+                           still hold googlePhotoUrl: never show it (see below).
 
 workspaces/{workspaceId}/
   placeViews/{placeId}   — Per-workspace opinions on a place: status, notes, bestFor,
@@ -144,6 +145,7 @@ Google Maps API loader wrapper. Loads each library lazily and caches it.
 - `loadPlacesLib()` — for autocomplete (PlaceForm, AccommodationSearch)
 - `loadMapsLib()` / `loadMarkerLib()` — for the map view (PlacesMap)
 - `geocodeAddress(address)` — geocodes a string, appends "New Orleans, LA"
+- `findGooglePhoto(place)` — one photo for a place someone has opened
 - `MAPS_KEY_SET` — boolean, used to gate all Google features
 
 Uses **Google Places New API**: `AutocompleteSuggestion.fetchAutocompleteSuggestions()` and `place.fetchFields()`. Not the legacy Places API.
@@ -197,6 +199,9 @@ src/components/
 ---
 
 ## Non-Obvious Implementation Details
+
+**Google photos cost money**
+Google bills every photo that loads, and doesn't allow saving photo links. So lists and trip pages show only `photoUrl` (uploads), and `PlaceDetail` fetches one Google photo when it opens. Only Google's place ID is saved. The lookup in `src/lib/googlePhoto.js` asks for just the `id`, then just `photos`, because those two requests are free; asking for more fields isn't. `tests/googlePhotos.test.mjs` checks this.
 
 **Slot index tracking (TripForm + TripPlanner)**
 Slots are sorted chronologically for *display* but stored in insertion order in Firestore. Any operation that mutates a slot (update, remove, swap) must use the *original array index* before sorting. In TripForm, slots are mapped to `{ slot, si }` pairs before sorting so `si` (original index) is always available. Same pattern in TripPlanner with `origIdx`.

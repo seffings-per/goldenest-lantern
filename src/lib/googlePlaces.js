@@ -1,4 +1,5 @@
 import { Loader } from '@googlemaps/js-api-loader';
+import { lookUpPhoto } from './googlePhoto.js';
 
 let loader;
 let placesLib    = null;
@@ -56,18 +57,16 @@ export async function geocodeAddress(address) {
   return null;
 }
 
-export async function fetchGooglePlacePhoto(name, address) {
+// Showing the photo is billed: call this only for a place someone has opened, never
+// for a list. Returns { googlePlaceId, url }, or null.
+export async function findGooglePhoto({ name, address, googlePlaceId }) {
   if (!MAPS_KEY_SET) return null;
   try {
     const { Place } = await loadPlacesLib();
-    const { places } = await Place.searchByText({
+    return await lookUpPhoto(Place, {
+      googlePlaceId,
       textQuery: `${name}${address ? ' ' + address : ''} New Orleans LA`,
-      fields: ['photos'],
-      maxResultCount: 1,
     });
-    if (places?.[0]?.photos?.length) {
-      return places[0].photos[0].getURI({ maxWidth: 600 });
-    }
   } catch {}
   return null;
 }

@@ -4,6 +4,12 @@ import styles from './Updates.module.css';
 // Newest first. Add a new entry at the top when something changes.
 const ANNOUNCEMENTS = [
   {
+    date: 'January 1, 2027',
+    items: [
+      'Photos from Google now show when you open a place, not in lists or on trip pages. Photos you upload still show everywhere.',
+    ],
+  },
+  {
     date: 'December 30, 2026',
     items: [
       'Lanterns are more private: only members can see a Lantern, and joining needs its current invite code.',

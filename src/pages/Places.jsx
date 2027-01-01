@@ -3,7 +3,6 @@ import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { getPlaces, addPlace, updatePlace, deletePlace } from '../lib/db';
 import { CATEGORIES, NEIGHBORHOODS, STATUS_META, RATED_STATUSES } from '../lib/constants';
-import { geocodeAddress, fetchGooglePlacePhoto, MAPS_KEY_SET } from '../lib/googlePlaces';
 import { distanceMiles, formatRadius } from '../lib/geo';
 import NavCards from '../components/NavCards';
 import LocationSearchInput from '../components/LocationSearchInput';
@@ -53,17 +52,6 @@ export default function Places() {
     const data = await getPlaces(workspaceId);
     setPlaces(data);
     setLoading(false);
-    // Background: fetch Google photos for any place we look after that has neither photo
-    if (MAPS_KEY_SET) {
-      const missing = data.filter(p => p.canChange && !p.photoUrl && !p.googlePhotoUrl);
-      for (const p of missing) {
-        fetchGooglePlacePhoto(p.name, p.address).then(url => {
-          if (!url) return;
-          updatePlace(workspaceId, p.id, { googlePhotoUrl: url });
-          setPlaces(prev => prev.map(x => x.id === p.id ? { ...x, googlePhotoUrl: url } : x));
-        });
-      }
-    }
   };
 
   useEffect(() => { load(); }, [workspaceId]);

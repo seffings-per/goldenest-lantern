@@ -6,7 +6,7 @@ import { collection, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch
 // checks all of this. `db` is passed in so the tests can use a local database.
 
 // Fields that describe the place itself (shared by every Lantern)
-const GLOBAL_FIELDS = ['name', 'address', 'neighborhood', 'website', 'hours', 'location', 'categories', 'vibe', 'photoUrl', 'googlePhotoUrl'];
+const GLOBAL_FIELDS = ['name', 'address', 'neighborhood', 'website', 'hours', 'location', 'categories', 'vibe', 'photoUrl', 'googlePlaceId'];
 // Fields that hold one Lantern's opinion of a place
 const VIEW_FIELDS   = ['status', 'notes', 'bestFor', 'recommendedBy', 'recommendationContext', 'visitHistory'];
 

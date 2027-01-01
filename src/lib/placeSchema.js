@@ -43,7 +43,8 @@ export const EMPTY_PLACE = {
 
   // ── Photos ─────────────────────────────────────────────────
   photoUrl:       '',  // string — user-uploaded photo (Firebase Storage URL)
-  googlePhotoUrl: '',  // string — cached Google Places photo URL
+  googlePlaceId:  '',  // string — Google's ID for the place, used to find its photo when opened
+  // Older places may still hold googlePhotoUrl. Don't show it: each load is billed.
 
   // ── Set by placeStore.js, never by the form ────────────────
   // addedBy    — the workspace that added it; only its members can change the facts

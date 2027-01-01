@@ -32,7 +32,9 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
   };
 
   const set = (field, value) => {
-    setForm(f => ({ ...f, [field]: value }));
+    // A new name or address may be a different place to Google
+    const forget = field === 'name' || field === 'address' ? { googlePlaceId: '' } : {};
+    setForm(f => ({ ...f, [field]: value, ...forget }));
     if (field === 'name') checkDupes(value);
   };
 
@@ -101,6 +103,7 @@ export default function PlaceForm({ initial = {}, existingPlaces = [], onSave, o
                     ...(data.website      ? { website:      data.website }      : {}),
                     ...(data.hours        ? { hours:        data.hours }        : {}),
                     ...(data.location     ? { location:     data.location }     : {}),
+                    googlePlaceId: data.googlePlaceId,
                     ...(data.neighborhood ? { neighborhood: data.neighborhood } : {}),
                   }));
                   if (data.name) checkDupes(data.name);
@@ -372,6 +375,7 @@ function GooglePlaceSearch({ onSelect }) {
         fields: ['displayName', 'formattedAddress', 'websiteURI', 'regularOpeningHours', 'location'],
       });
       onSelect({
+        googlePlaceId: place.id || '',
         name:         place.displayName || '',
         address:      place.formattedAddress || '',
         website:      place.websiteURI || '',

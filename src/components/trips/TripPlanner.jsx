@@ -229,7 +229,7 @@ export default function TripPlanner({ trip, places, readOnly, onChange, onOpenPl
                     {items.map(({ slot, origIdx }, pos) => {
                       const isSel = selected && selected.dayIdx === dayIdx && selected.origIdx === origIdx;
                       const place = placeOf(slot);
-                      const photo = place?.photoUrl || place?.googlePhotoUrl;
+                      const photo = place?.photoUrl;   // never Google's: it bills for every photo
                       const status = place ? (STATUS_META[place.status || 'want_to_try'] || STATUS_META.want_to_try) : null;
                       const cats = place ? CATEGORIES.filter(c => (place.categories || []).includes(c.id)).slice(0, 4) : [];
                       const vibe = place ? VIBE_OPTIONS.find(v => v.id === place.vibe) : null;

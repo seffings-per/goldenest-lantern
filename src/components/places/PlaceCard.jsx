@@ -6,7 +6,7 @@ export default function PlaceCard({ place, onClick }) {
   const cats = CATEGORIES.filter(c => (place.categories || []).includes(c.id));
   const vibe = VIBE_OPTIONS.find(v => v.id === place.vibe);
   const lastVisit = place.visitHistory?.at(-1);
-  const photo = place.photoUrl || place.googlePhotoUrl;
+  const photo = place.photoUrl;   // never Google's: it bills for every photo in the list
 
   return (
     <article
